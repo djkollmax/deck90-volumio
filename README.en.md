@@ -30,7 +30,7 @@ real quality all the way to the DAC, and a "rack" mode that looks like a hi-fi s
 ## Install (alpha)
 
 ```bash
-git clone https://github.com/<your-user>/deck90-volumio.git
+git clone https://github.com/djkollmax/deck90-volumio.git
 cd deck90-volumio
 sudo bash install.sh --ciudad "London" --lat 51.51 --lon -0.13
 ```

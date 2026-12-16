@@ -38,7 +38,7 @@ letra karaoke, clima, calidad real hasta el DAC y un modo "rack" que parece un e
 Por SSH en el equipo con Volumio:
 
 ```bash
-git clone https://github.com/<tu-usuario>/deck90-volumio.git
+git clone https://github.com/djkollmax/deck90-volumio.git
 cd deck90-volumio
 sudo bash install.sh --ciudad "Buenos Aires" --lat -34.60 --lon -58.38
 ```
