@@ -1,5 +1,16 @@
 # Cambios
 
+## 0.2.0-alpha — 16-dic-2026
+- **Diseños según la forma de la pantalla** (automático, o a mano en Ajustes → Pantalla → Forma de pantalla):
+  - **Barra "estéreo"** (1280×400, 1920×480…): tapa | info | equipo con vúmetro y espectro, como el frente de un equipo de música.
+  - **Compacta** (5"–7", 800×480 / 1024×600): textos y botones grandes para el dedo y franja de vúmetros.
+  - **Mini** (3,5", 480×320): tapa, título, controles básicos y espectro.
+  - **Tele** (16:9): clásico o rack, como antes.
+- Vúmetros y espectro más grandes en pantallas chicas; espectros sin rótulos en franjas bajas.
+- Rack: unidades centradas en su proporción real, espectro de 10 bandas más grande, LED más legible, cassette Reel más cuadrado.
+- Cassettes: giro real de los carretes, botonera clickeable y cuenta regresiva tocando el display.
+- Página de prueba `web/prueba-tamanos.html` para ver los tres tamaños a la vez desde la PC.
+
 ## 0.1.0-alpha — 15-dic-2026
 Primera versión pública de prueba.
 - Pantalla Deck 90 completa (reproduciendo, panel, ajustes a pantalla completa, reposo, cola).

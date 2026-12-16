@@ -139,3 +139,53 @@ assert v in s, 'leyenda'
 s = s.replace(v, "        if (!esRack) { x.textAlign = 'right'; x.fillText('DIGITAL SPECTRUM', w - 30, 50); }\n        var ley = esRack ? [] : [['#33e6d0', 'LOW'], ['#33e6d0', 'MID'], ['#33e6d0', 'HIGH'], ['#ff6ad5', 'PEAK']];")
 open(P, 'w').write(s)
 print('espectro del rack: mas grande')
+
+
+# diseños de pantalla (Deck 90): barra = 2 unidades a la derecha (vumetro elegido + espectro); compacto/mini = franja mas baja
+v = "    var plan = [['vu', deck, hD, W],"
+assert v in s, 'plan del rack'
+s = s.replace(v, """    if (document.documentElement.classList.contains('d-barra')) {
+      var Wb = (franja.clientWidth || 960) - 32 - 36, Hb = (franja.clientHeight || 400) - 20 - 2 * 14 - 10;
+      var mv0 = VUS[cfg.vu] || VU_AZUL, h1 = Math.round(Hb * .54), w1 = mv0.completo ? Wb : Math.min(Wb, mv0.ancho(h1));
+      var planB = [['vu', VUS[cfg.vu] ? cfg.vu : 'azul', h1, w1], ['esp', cfg.espectro, Hb - h1, Wb]];
+    }
+""" + v, 1)
+v = "    plan.forEach(function (p) {"
+assert v in s, 'plan.forEach'
+s = s.replace(v, "    if (planB) plan = planB;\n" + v, 1)
+v = "    var rack = document.documentElement.classList.contains('modo-rack');"
+assert v in s, 'rack en medir'
+s = s.replace(v, "    var rack = document.documentElement.classList.contains('modo-rack') || document.documentElement.classList.contains('d-barra');", 1)
+v = "    var h = ALTO - 24, w = (window.__hojaAncho || window.innerWidth) - 36 - 16;"
+if v in s:
+    s = s.replace(v, "    var h = (window.__vuAlto || ALTO) - 24, w = (window.__hojaAncho || window.innerWidth) - 36 - 16;", 1)
+s = s.replace("      var h = ALTO - 24, w2 = W - 36 - 16;", "      var h = (window.__vuAlto || ALTO) - 24, w2 = W - 36 - 16;", 1)
+open(P, 'w').write(s)
+print('disenos de pantalla en los vumetros')
+
+
+# mini (3,5"): en la franja solo el espectro, a todo el ancho
+v = "    if (mv.completo) { wV = w + 16; wS = 320; cvS.style.display = 'none'; }"
+assert v in s, 'rama clasica de medir'
+s = s.replace(v, "      if (document.documentElement.classList.contains('d-mini')) { wV = 1; wS = w + 16; cvV.style.display = 'none'; cvS.style.display = 'block'; }\n    else " + v.strip(), 1)
+s = s.replace("    if (!mv.completo || esRack) { if (sk === ESP.analizador)", "    if (!mv.completo || esRack || document.documentElement.classList.contains('d-mini')) { if (sk === ESP.analizador)", 1)
+open(P, 'w').write(s)
+print('mini: solo espectro')
+
+
+# espectros en franjas bajas (mini, alto < 140): sin titulos ni leyenda y barras desde arriba
+v = "y0 = esRack ? 46 : 56, y1 = esRack ? h - 30 : h - 34"
+assert v in s, 'geomS alturas'
+s = s.replace(v, "y0 = h < 140 ? 10 : (esRack ? 46 : 56), y1 = h < 140 ? h - 16 : (esRack ? h - 30 : h - 34)", 1)
+v = """        x.textAlign = 'left'; x.fillText('FL SPECTRUM', 30, 34);
+        x.textAlign = 'right'; x.fillText('PEAK HOLD', w - 30, 34);
+        x.beginPath(); x.arc(w - 30 - x.measureText('PEAK HOLD').width - 12, 34, 5, 0, Math.PI * 2); x.fillStyle = AMBAR; x.fill();"""
+assert v in s, 'titulos FL'
+s = s.replace(v, "        if (h >= 140) {\n" + v + "\n        }", 1)
+v = "        x.textAlign = 'left'; x.fillText('FL SHOWROOM', 30, 32);"
+assert v in s, 'titulo showroom'
+s = s.replace(v, "        if (h >= 140) { x.textAlign = 'left'; x.fillText('FL SHOWROOM', 30, 32); }", 1)
+s = s.replace("        if (!esRack) { x.textAlign = 'right'; x.fillText('DIGITAL SPECTRUM', w - 30, 50); }", "        if (!esRack && h >= 140) { x.textAlign = 'right'; x.fillText('DIGITAL SPECTRUM', w - 30, 50); }", 1)
+s = s.replace("        var ley = esRack ? [] :", "        var ley = (esRack || h < 140) ? [] :", 1)
+open(P, 'w').write(s)
+print('espectros en franjas bajas')

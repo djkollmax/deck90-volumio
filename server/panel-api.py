@@ -30,7 +30,8 @@ OPC_PANEL = {'acento': ['ambar', 'cian', 'rojo', 'verde', 'azul', 'blanco'],
              'disposicion': ['horizontal', 'vertical'],
              'monitor': ['si', 'no'],
              'eqcurva': ['rock', 'bajos', 'voces', 'calido', 'plano'],
-             'fps': ['si', 'no'], 'siguiente': ['si', 'no'], 'modo': ['clasico', 'rack']}
+             'fps': ['si', 'no'], 'siguiente': ['si', 'no'], 'modo': ['clasico', 'rack'],
+             'diseno': ['auto', 'tv', 'barra', 'compacto', 'mini']}
 # Curvas del EQ (caps Eq10: 31 63 125 250 500 1k 2k 4k 8k 16k; 67 = 0 dB, ~0,72 dB por punto).
 # Todas <= 67: solo recortan, nunca suben -> no saturan.
 CURVAS_EQ = {
@@ -41,7 +42,7 @@ CURVAS_EQ = {
     'plano':  [67] * 10,
 }
 DEF_PANEL = {'acento': 'ambar', 'reloj': '24', 'iconos': 'color', 'fondo': 'normal', 'tamano': 'normal',
-             'rotar': 'no', 'disposicion': 'horizontal', 'monitor': 'si', 'eqcurva': 'rock', 'fuente': 'logo', 'letra': 'si', 'fps': 'si', 'siguiente': 'si', 'modo': 'clasico',
+             'rotar': 'no', 'disposicion': 'horizontal', 'monitor': 'si', 'eqcurva': 'rock', 'fuente': 'logo', 'letra': 'si', 'fps': 'si', 'siguiente': 'si', 'modo': 'clasico', 'diseno': 'auto',
              'mezcla_vu': list(OPC_VU['vu']), 'mezcla_esp': list(OPC_VU['espectro'])}
 rot = {'ultimo': time.time()}
 

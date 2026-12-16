@@ -1,0 +1,80 @@
+/* ===== Diseños según la forma de la pantalla (los elige escalar() en principal.js) =====
+   tv       1920x1080  (el de siempre; clásico o rack)
+   barra    1920x480   pantallas largas tipo frente de equipo (1280x400, 1920x480, 1920x440...)
+   compacto 1024x600   táctiles de 5" a 7" (800x480, 1024x600)
+   mini      480x320   3,5" o menos                                                         */
+html, body { width: var(--hoja-w, 1920px) !important; height: var(--hoja-h, 1080px) !important; }
+#fondo { width: var(--hoja-w, 1920px) !important; height: var(--hoja-h, 1080px) !important; }
+
+/* ---------- BARRA "estéreo": tapa | info | equipo (vúmetro + espectro) ---------- */
+html.d-barra, html.d-barra.vufl-on { --alto: 480px; --tapa: 320px; --der: calc(var(--hoja-w) * .53 + 40px); }
+html.d-barra #principal { left: 20px; top: 0; height: 480px; padding-top: 0; gap: 24px; align-items: center; }
+html.d-barra #texto { height: 400px; padding-top: 6px; justify-content: flex-start; }
+html.d-barra #titulo { font-size: 46px; -webkit-line-clamp: 1; } html.d-barra #titulo.m { font-size: 40px; } html.d-barra #titulo.s { font-size: 34px; }
+html.d-barra #artista { font-size: 30px; margin-top: 8px; } html.d-barra #album { font-size: 22px; margin-top: 4px; }
+html.d-barra #letra { min-height: 0; flex: 1; gap: 4px; } html.d-barra #letra .ya { font-size: 28px; } html.d-barra #letra .sig { font-size: 19px; }
+html.d-barra #controles { gap: 8px; } html.d-barra #controles button { width: 58px; height: 58px; } html.d-barra #controles button.grande { width: 74px; height: 74px; }
+html.d-barra #controles svg { width: 34px; height: 34px; } html.d-barra #controles .grande svg { width: 44px; height: 44px; }
+html.d-barra #barra { margin-top: 10px; font-size: 19px; } html.d-barra #siguiente { display: none; }
+html.d-barra #panel { transform: scale(.5) !important; top: 8px; right: 20px; }
+html.d-barra #vufl { left: auto !important; right: 16px !important; top: 68px !important; bottom: 10px !important; width: calc(var(--hoja-w) * .53) !important;
+  height: auto !important; flex-direction: column !important; align-items: stretch !important; justify-content: flex-start !important; gap: 10px !important;
+  padding: 10px 16px !important; border-radius: 14px; background: linear-gradient(180deg, #121316, #08080a) !important;
+  border: 1px solid rgba(255,255,255,.06); box-shadow: 0 12px 34px rgba(0,0,0,.55); }
+html.d-barra #franja-foco { left: auto; right: 16px; top: 68px; bottom: 10px; width: calc(var(--hoja-w) * .53); height: auto; border-radius: 14px; }
+html.d-barra #toast { top: 8px; max-width: 860px; }
+html.d-barra #pop:not(.completo) { max-height: 400px; }
+html.d-barra #pop.completo { top: 16px !important; bottom: 16px; left: 40px; right: 40px !important; padding: 16px 24px; }
+html.d-barra #r-centro { top: 30px; } html.d-barra #r-hora { font-size: 170px; } html.d-barra #r-fecha { font-size: 30px; }
+html.d-barra #r-clima { margin-top: 18px; } html.d-barra #r-clima .r-dias { display: none; }
+html.d-barra #r-pausa { bottom: 16px; left: 30px; font-size: 20px; } html.d-barra #r-marca { bottom: 14px; right: 30px; }
+html.d-barra #cola { padding: 20px 60px; } html.d-barra #c-pie { bottom: 10px; left: 60px; }
+html.d-barra .c-fila { height: 64px; } html.d-barra .c-fila img { width: 48px; height: 48px; }
+
+/* ---------- COMPACTO 5"-7": tapa + info arriba, una franja de vúmetro abajo, todo grande para el dedo ---------- */
+html.d-compacto { --alto: 600px; --tapa: 360px; --der: 24px; }
+html.d-compacto.vufl-on { --alto: 380px; --tapa: 280px; }
+html.d-compacto #principal { left: 24px; gap: 24px; padding-top: 34px; }
+html.d-compacto #texto { height: var(--tapa); padding-top: 40px; }
+html.d-compacto #titulo { font-size: 36px; -webkit-line-clamp: 2; } html.d-compacto #titulo.m { font-size: 32px; } html.d-compacto #titulo.s { font-size: 28px; }
+html.d-compacto #artista { font-size: 24px; margin-top: 8px; } html.d-compacto #album { font-size: 18px; margin-top: 4px; }
+html.d-compacto #letra { min-height: 0; gap: 4px; } html.d-compacto #letra .ya { font-size: 22px; } html.d-compacto #letra .sig { font-size: 15px; }
+html.d-compacto #controles { gap: 10px; } html.d-compacto #controles button { width: 56px; height: 56px; } html.d-compacto #controles button.grande { width: 72px; height: 72px; }
+html.d-compacto #controles svg { width: 32px; height: 32px; } html.d-compacto #controles .grande svg { width: 42px; height: 42px; }
+html.d-compacto #barra { margin-top: 10px; font-size: 16px; } html.d-compacto #siguiente { display: none; }
+html.d-compacto #panel { transform: scale(.52) !important; top: 8px; right: 14px; }
+html.d-compacto #vufl { height: 220px !important; padding: 6px 10px 8px !important; gap: 8px !important; }
+html.d-compacto #franja-foco { height: 220px; }
+html.d-compacto #toast { top: 8px; left: 14px; max-width: 520px; height: 38px; } html.d-compacto #toast b { font-size: 15px; } html.d-compacto #toast span { font-size: 14px; }
+html.d-compacto #pop:not(.completo) { max-height: 480px; min-width: 0; max-width: 980px; padding: 14px 16px; }
+html.d-compacto #pop.completo { top: 10px !important; bottom: 10px; left: 10px; right: 10px !important; padding: 14px 16px; }
+html.d-compacto #pop.completo .aj-sec { width: 190px; } html.d-compacto #pop.completo .aj-sec .btn { font-size: 17px; padding: 12px 14px; }
+html.d-compacto #pop.completo .op > span { width: 150px; font-size: 15px; } html.d-compacto #pop.completo .op .btn { font-size: 15px; padding: 9px 12px; }
+html.d-compacto #r-centro { top: 60px; } html.d-compacto #r-hora { font-size: 150px; } html.d-compacto #r-fecha { font-size: 26px; }
+html.d-compacto #r-clima { margin-top: 26px; gap: 14px; } html.d-compacto #r-clima .r-dias div { width: 84px; }
+html.d-compacto #r-pausa { font-size: 16px; left: 20px; bottom: 14px; } html.d-compacto #r-marca { right: 20px; bottom: 12px; }
+html.d-compacto #cola { padding: 18px 24px; } html.d-compacto .c-fila { height: 58px; gap: 12px; } html.d-compacto .c-t b { font-size: 19px; } html.d-compacto .c-t span { font-size: 14px; }
+html.d-compacto .c-fila img { width: 44px; height: 44px; } html.d-compacto #c-pie { left: 24px; bottom: 8px; font-size: 14px; }
+
+/* ---------- MINI 3,5": tapa, título y un vúmetro chico ---------- */
+html.d-mini { --alto: 320px; --tapa: 190px; --der: 12px; }
+html.d-mini.vufl-on { --alto: 196px; --tapa: 156px; }
+html.d-mini #principal { left: 12px; gap: 14px; padding-top: 16px; }
+html.d-mini #texto { height: var(--tapa); padding-top: 4px; }
+html.d-mini #titulo { font-size: 22px; -webkit-line-clamp: 2; } html.d-mini #titulo.m, html.d-mini #titulo.s { font-size: 19px; }
+html.d-mini #artista { font-size: 16px; margin-top: 4px; } html.d-mini #album, html.d-mini #letra, html.d-mini #siguiente, html.d-mini #panel { display: none; }
+html.d-mini #controles { gap: 4px; margin-top: auto; } html.d-mini #controles button { width: 38px; height: 38px; } html.d-mini #controles button.grande { width: 48px; height: 48px; }
+html.d-mini #controles svg { width: 24px; height: 24px; } html.d-mini #controles .grande svg { width: 30px; height: 30px; }
+html.d-mini #b-aleatorio, html.d-mini #b-repetir { display: none !important; }
+html.d-mini #barra { margin-top: 6px; font-size: 12px; gap: 8px; padding: 4px 6px; }
+html.d-mini #vufl { height: 124px !important; padding: 4px 6px !important; gap: 6px !important; }
+html.d-mini #franja-foco { height: 124px; }
+html.d-mini #toast { top: 4px; left: 6px; height: 30px; max-width: 460px; } html.d-mini #toast i { width: 22px; height: 22px; }
+html.d-mini #toast b { font-size: 12px; } html.d-mini #toast span { font-size: 11px; }
+html.d-mini #pop.completo { top: 4px !important; bottom: 4px; left: 4px; right: 4px !important; padding: 8px; }
+html.d-mini #pop.completo .aj-sec { width: 110px; padding-right: 8px; } html.d-mini #pop.completo .aj-sec .btn { font-size: 12px; padding: 7px 8px; }
+html.d-mini #pop.completo .op > span { width: 90px; font-size: 11px; } html.d-mini #pop.completo .op .btn { font-size: 11px; padding: 5px 7px; }
+html.d-mini #r-centro { top: 30px; } html.d-mini #r-hora { font-size: 90px; } html.d-mini #r-fecha { font-size: 16px; }
+html.d-mini #r-clima, html.d-mini #r-marca, html.d-mini #r-pausa { display: none; }
+
+html.barra-angosta #b-aleatorio, html.barra-angosta #b-repetir { display: none !important; }

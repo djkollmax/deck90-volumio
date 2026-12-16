@@ -2,7 +2,7 @@
 import { $, KIOSCO, registrar, medidor, api } from './util.js';
 import { conectar, on, st, cmd, acciones } from './volumio.js';
 import { favorito } from './reproduciendo.js';
-import { leerPrefs } from './prefs.js';
+import { leerPrefs, pr, aplicar, onPrefs } from './prefs.js';
 import { iniciarReproduciendo } from './reproduciendo.js';
 import { iniciarPanel, abierta } from './panel.js';
 import { iniciarNavegacion } from './navegacion.js';
@@ -15,18 +15,38 @@ import { cerrar } from './panel.js';
 window.addEventListener('error', (e) => registrar(`error: ${e.message} @ ${e.filename}:${e.lineno}`));
 window.addEventListener('unhandledrejection', (e) => registrar(`promesa: ${e.reason}`));
 
-// la pantalla está diseñada sobre una hoja de 1920x1080: en otras resoluciones se escala entera
+// la pantalla se diseña sobre una "hoja" según la forma de la pantalla real, y se escala entera a la resolución
+const HOJAS = { tv: [1920, 1080], barra: [1920, 480], compacto: [1024, 600], mini: [480, 320] };
+const VU_ALTO = { tv: 300, barra: 300, compacto: 220, mini: 124 };
+function disenoAuto() {
+  const a = innerWidth / innerHeight;
+  if (a >= 2.6) return 'barra';                                  // 1280x400, 1920x480, 1920x440...
+  if (innerWidth <= 520 || innerHeight <= 340) return 'mini';    // 480x320, 320x240
+  if (innerWidth <= 1100) return 'compacto';                     // 800x480, 1024x600
+  return 'tv';
+}
 function escalar() {
-  const k = Math.min(innerWidth / 1920, innerHeight / 1080);
-  window.__hojaAncho = 1920;
-  const r = document.documentElement.style, igual = Math.abs(k - 1) < 0.01;
+  const pedido = pr.diseno && pr.diseno !== 'auto' ? pr.diseno : disenoAuto();
+  const d = HOJAS[pedido] ? pedido : 'tv';
+  const raiz = document.documentElement;
+  let [W, H] = HOJAS[d];
+  if (d === 'barra') W = Math.round(Math.min(1920, Math.max(1280, H * innerWidth / innerHeight)));
+  raiz.classList.toggle('barra-angosta', d === 'barra' && W < 1800);
+  const r = raiz.style;
+  for (const n of Object.keys(HOJAS)) raiz.classList.toggle(`d-${n}`, n === d);
+  const cambio = window.__diseno !== d;
+  window.__diseno = d; window.__hojaAncho = W; window.__hojaAlto = H; window.__vuAlto = VU_ALTO[d];
+  r.setProperty('--hoja-w', `${W}px`); r.setProperty('--hoja-h', `${H}px`);
+  const k = Math.min(innerWidth / W, innerHeight / H), igual = Math.abs(k - 1) < 0.01;
   r.zoom = igual ? '' : String(k);
-  // centrada si la pantalla no es 16:9 (bandas negras a los costados o arriba/abajo)
-  const dx = (innerWidth - 1920 * k) / (2 * k), dy = (innerHeight - 1080 * k) / (2 * k);
+  // centrada si la pantalla no tiene justo esa forma (bandas negras a los costados o arriba/abajo)
+  const dx = (innerWidth - W * k) / (2 * k), dy = (innerHeight - H * k) / (2 * k);
   r.transform = igual || (dx < 1 && dy < 1) ? '' : `translate(${Math.round(dx)}px, ${Math.round(dy)}px)`;
+  if (cambio) { aplicar(); setTimeout(() => window.dispatchEvent(new Event('resize')), 60); }
 }
 escalar();
 window.addEventListener('resize', escalar);
+onPrefs(() => escalar());
 
 iniciarReproduciendo();
 iniciarPanel();

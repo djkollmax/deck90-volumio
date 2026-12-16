@@ -214,6 +214,7 @@ export const OPCIONES = [
   ['mezcla_vu', 'Entran (VU)', null, 'vu'],
   ['mezcla_esp', 'Entran (espectro)', null, 'espectro'],
   ['modo', 'Modo de pantalla', [['clasico', 'Clásico'], ['rack', 'Rack (equipo a la derecha)']]],
+  ['diseno', 'Forma de pantalla', [['auto', 'Automática'], ['tv', 'Tele'], ['barra', 'Barra'], ['compacto', 'Compacta 7"'], ['mini', 'Mini 3,5"']]],
   ['acento', 'Color', null],
   ['letra', 'Letra (karaoke)', [['si', 'Sí'], ['no', 'No']]],
   ['siguiente', 'Tema siguiente', [['si', 'Mostrar'], ['no', 'Ocultar']]],
@@ -229,7 +230,7 @@ export const OPCIONES = [
 const SECCIONES = [
   ['sonido', 'Sonido', ['eq', 'eqcurva']],
   ['vumetros', 'Vúmetros', ['franja', 'vu', 'espectro', 'sens', 'vel', 'rotar', 'mezcla_vu', 'mezcla_esp']],
-  ['pantalla', 'Pantalla', ['modo', 'acento', 'letra', 'siguiente', 'fuente']],
+  ['pantalla', 'Pantalla', ['modo', 'diseno', 'acento', 'letra', 'siguiente', 'fuente']],
   ['panel', 'Panel de arriba', ['disposicion', 'tamano', 'fondo', 'reloj', 'iconos', 'monitor', 'fps']],
   ['sistema', 'Sistema', []],
 ];

@@ -22,7 +22,7 @@ export function aplicar() {
   r.classList.toggle('p-vertical', pr.disposicion === 'vertical');
   r.classList.toggle('sin-monitor', pr.monitor === 'no');
   r.classList.toggle('sin-letra', pr.letra === 'no');
-  const rack = pr.modo === 'rack';
+  const rack = pr.modo === 'rack' && (window.__diseno || 'tv') === 'tv';   // el rack es para la tele
   if (r.classList.contains('modo-rack') !== rack) { r.classList.toggle('modo-rack', rack); setTimeout(() => window.dispatchEvent(new Event('resize')), 50); }
   for (const f2 of oyentes) { try { f2(); } catch (e) { console.error(e); } }
 }
