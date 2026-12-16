@@ -18,5 +18,11 @@ d.get('user_interface', {}).pop('vu_fl', None)
 json.dump(d, open(f, 'w'), indent=2)
 EOF
 rm -rf /data/plugins/user_interface/vu_fl /usr/local/lib/volumio-ctl/pantalla
+# saca el mosaico "Deck 90" de la Biblioteca de Volumio
+for UI in /volumio/http/www3 /volumio/http/www4; do
+  [ -f "$UI/index.html" ] && sed -i 's#<script src="deck90-tarjeta.js" defer></script>##' "$UI/index.html"
+  rm -f "$UI/deck90-tarjeta.js" "$UI/index.html.antes-deck90"
+done
+rm -f /usr/local/lib/volumio-ctl/deck90-biblioteca.sh /usr/local/lib/volumio-ctl/deck90-tarjeta.js
 echo "Deck 90 desinstalado. (Quedan las opciones en $CONF por si lo volves a instalar.)"
 echo "Reinicia Volumio para que vuelva la cadena de audio original:  sudo systemctl restart volumio"

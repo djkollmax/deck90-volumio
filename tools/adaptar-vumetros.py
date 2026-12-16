@@ -187,5 +187,9 @@ assert v in s, 'titulo showroom'
 s = s.replace(v, "        if (h >= 140) { x.textAlign = 'left'; x.fillText('FL SHOWROOM', 30, 32); }", 1)
 s = s.replace("        if (!esRack) { x.textAlign = 'right'; x.fillText('DIGITAL SPECTRUM', w - 30, 50); }", "        if (!esRack && h >= 140) { x.textAlign = 'right'; x.fillText('DIGITAL SPECTRUM', w - 30, 50); }", 1)
 s = s.replace("        var ley = esRack ? [] :", "        var ley = (esRack || h < 140) ? [] :", 1)
+# deck90: radios seguros
+GUARDA = "(function(){var P=CanvasRenderingContext2D.prototype,o=P.createRadialGradient;if(o.__d90)return;P.createRadialGradient=function(a,b,r0,c,d,r1){r0=Math.max(0,r0||0);r1=Math.max(0,r1||0);return o.call(this,a,b,r0,c,d,r1)};P.createRadialGradient.__d90=1})();\n"
+if 'P.createRadialGradient.__d90' not in s:
+    s = GUARDA + s
 open(P, 'w').write(s)
 print('espectros en franjas bajas')

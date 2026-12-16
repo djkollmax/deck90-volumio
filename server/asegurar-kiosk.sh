@@ -19,4 +19,6 @@ if ! grep -q 'xset -dpms' "$K"; then
 fi
 grep -q 'load-extension=/home/volumio/kiosk-ext' "$K" || anotar "OJO: falta --load-extension (control.js de la biblioteca no va a andar)"
 grep -q 'remote-debugging-port=9222' "$K" || anotar "OJO: falta --remote-debugging-port=9222 (kiosk.js no va a andar)"
+# Mosaico Deck 90 en la Biblioteca para cualquier navegador (se repone tras actualizar Volumio)
+[ -x /usr/local/lib/volumio-ctl/deck90-biblioteca.sh ] && /usr/local/lib/volumio-ctl/deck90-biblioteca.sh
 exit 0

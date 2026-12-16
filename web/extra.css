@@ -99,9 +99,9 @@ html.modo-rack #toast { max-width: 880px; }
 
 /* ---------- QR para la tablet ---------- */
 #pop .qr { display: flex; gap: 18px; align-items: center; margin: 6px 0 14px; padding: 12px; border-radius: 12px; background: rgba(255,255,255,.04); }
-#pop .qr img { width: 170px; height: 170px; background: #fff; border-radius: 8px; flex: none; }
+#pop .qr img { width: 250px; height: 250px; background: #fff; border-radius: 0; flex: none; image-rendering: pixelated; }
 #pop .qr b { display: block; font-size: 19px; color: #f2f2f2; } #pop .qr span { display: block; font-size: 15px; color: #9aa0aa; margin-top: 6px; }
 #pop .qr code { display: block; font-size: 20px; color: var(--ac); margin: 6px 0; } #pop .qr small { display: block; font-size: 13px; color: #7c818a; }
-html.d-compacto #pop .qr img, html.d-mini #pop .qr img { width: 120px; height: 120px; }
+html.d-compacto #pop .qr img, html.d-mini #pop .qr img { width: 150px; height: 150px; }
 /* deslizador de volumen (táctil) */
 #pop .deslizador { width: 100%; margin-top: 16px; accent-color: var(--ac); height: 34px; }

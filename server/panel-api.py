@@ -942,7 +942,7 @@ def qr_pantalla():
     u = url_remota()
     if qr_mem['url'] != u:
         import io, qrcode, qrcode.image.svg
-        img = qrcode.make(u, image_factory=qrcode.image.svg.SvgPathImage, border=2, box_size=12)
+        img = qrcode.make(u, image_factory=qrcode.image.svg.SvgPathImage, border=4, box_size=12)
         b = io.BytesIO(); img.save(b)
         qr_mem.update(url=u, svg=b.getvalue())
     return qr_mem['svg']

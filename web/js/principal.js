@@ -103,3 +103,17 @@ window.addEventListener('deck90-boton', (e) => {
 });
 
 conectar();
+
+// Deck 90: pantalla completa al tocar (tablet/celular, fuera de la tele)
+if (!KIOSCO && matchMedia('(pointer: coarse)').matches) {
+  const completa = () => {
+    const d = document, e = d.documentElement;
+    if (d.fullscreenElement || d.webkitFullscreenElement) return;
+    if (matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches) return;
+    try {
+      const r = e.requestFullscreen ? e.requestFullscreen({ navigationUI: 'hide' }) : (e.webkitRequestFullscreen && e.webkitRequestFullscreen());
+      if (r && r.then) r.then(() => { try { screen.orientation.lock('landscape').catch(() => {}); } catch (_) {} }).catch(() => {});
+    } catch (_) {}
+  };
+  document.addEventListener('pointerup', completa, true);
+}

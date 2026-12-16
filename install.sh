@@ -25,6 +25,8 @@ dpkg -s python3-qrcode >/dev/null 2>&1 || apt-get install -y python3-qrcode >/de
 install -m 755 "$AQUI"/server/panel-api.py "$AQUI"/server/vu-server.py "$AQUI"/server/asegurar-kiosk.sh "$AQUI"/server/mpd-reenganche.sh "$D"/
 install -m 644 "$AQUI"/server/fav.js "$AQUI"/server/plugin-onoff.js /home/volumio/vu-fl/
 install -m 755 "$AQUI"/server/revisar-actualizacion.sh /home/volumio/vu-fl/
+install -m 755 "$AQUI"/server/deck90-biblioteca.sh "$D"/
+install -m 644 "$AQUI"/kiosk-ext/deck90-tarjeta.js "$D"/
 chown -R volumio:volumio /home/volumio/vu-fl /data/INTERNAL/pantalla "$CONF"
 
 paso "2/7 Pantalla Deck 90"
@@ -74,6 +76,9 @@ else
   echo "AVISO: no encontre /opt/volumiokiosk.sh. Instala y activa el complemento 'Touch Display' de Volumio"
   echo "       para ver Deck 90 en la tele, y volve a correr este instalador."
 fi
+
+# mosaico "Deck 90" en la Biblioteca de Volumio para cualquier navegador (tablet, celular, PC)
+"$D"/deck90-biblioteca.sh || true
 
 paso "6/7 Lugar del clima"
 python3 - "$CIUDAD" "$LAT" "$LON" <<'EOF'

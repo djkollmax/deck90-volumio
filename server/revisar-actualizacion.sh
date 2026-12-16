@@ -24,6 +24,7 @@ chk "agregado asegurar-kiosk (ExecStartPre)"         "systemctl cat volumio-kios
 chk "URL = pantalla elegida"                         "grep -Eq 'localhost:(8766/pantalla|4004)' /opt/volumiokiosk.sh"
 chk "--load-extension (control en la biblioteca)"    "grep -q 'load-extension=/home/volumio/kiosk-ext' /opt/volumiokiosk.sh"
 chk "flag DisableLoadExtensionCommandLineSwitch"     "grep -q DisableLoadExtensionCommandLineSwitch /opt/volumiokiosk.sh"
+chk "mosaico Deck 90 en la Biblioteca (tablet/PC)"   "grep -q deck90-tarjeta.js /volumio/http/www4/index.html || grep -q deck90-tarjeta.js /volumio/http/www3/index.html"
 chk "--remote-debugging-port=9222 (kiosk.js)"        "grep -q 'remote-debugging-port=9222' /opt/volumiokiosk.sh"
 chk "--enable-spatial-navigation"                    "grep -q 'enable-spatial-navigation' /opt/volumiokiosk.sh"
 chk "tele sin apagarse (xset -dpms)"                 "grep -q 'xset -dpms' /opt/volumiokiosk.sh"

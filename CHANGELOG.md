@@ -1,5 +1,12 @@
 # Cambios
 
+## 0.3.1-alpha — 16-dic-2026
+- **Pantalla completa en la tablet o el celular**: al primer toque Deck 90 oculta las barras del navegador (Chrome por http no abre la app a pantalla completa desde el ícono). En la tele no cambia nada.
+- **Mosaico "Deck 90" en la Biblioteca de Volumio desde cualquier navegador** (tablet, celular, PC), no solo en la tele. Se repone solo si una actualización de Volumio lo borra; `uninstall.sh` lo saca.
+- **QR más fácil de leer**: más grande en la tele, con el margen blanco que pide la norma y sin esquinas redondeadas.
+- Arreglo: error de dibujo (`createRadialGradient` con radio negativo) en ventanas muy chicas que podía trabar un vúmetro.
+- `revisar-actualizacion.sh` controla también el mosaico de la Biblioteca.
+
 ## 0.3.0-alpha — 16-dic-2026
 - **Deck 90 en la tablet o el celular**: QR en Ajustes → Sistema y en "Ir a Volumio". Se escanea con la cámara (mismo WiFi) y se abre Deck 90 con diseño táctil (compacto en tablet, mini en celular).
 - **App a pantalla completa**: manifest e íconos propios; con "Agregar a pantalla de inicio" queda como una app.
