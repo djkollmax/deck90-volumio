@@ -1,5 +1,13 @@
 # Cambios
 
+## 0.3.0-alpha — 16-dic-2026
+- **Deck 90 en la tablet o el celular**: QR en Ajustes → Sistema y en "Ir a Volumio". Se escanea con la cámara (mismo WiFi) y se abre Deck 90 con diseño táctil (compacto en tablet, mini en celular).
+- **App a pantalla completa**: manifest e íconos propios; con "Agregar a pantalla de inicio" queda como una app.
+- **Apagar la pantalla de la tele** desde Ajustes → Sistema (pide confirmación con dos toques); la música sigue y se vuelve a prender desde la tablet.
+- **Deslizador de volumen** en el desplegable de volumen, cómodo con el dedo o el mouse.
+- Arreglo: al tocar una sección de Ajustes con mouse o dedo, el foco ya no vuelve a la primera.
+- `install.sh` instala `python3-qrcode` (necesario para el QR).
+
 ## 0.2.0-alpha — 16-dic-2026
 - **Diseños según la forma de la pantalla** (automático, o a mano en Ajustes → Pantalla → Forma de pantalla):
   - **Barra "estéreo"** (1280×400, 1920×480…): tapa | info | equipo con vúmetro y espectro, como el frente de un equipo de música.

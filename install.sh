@@ -21,6 +21,7 @@ paso() { echo; echo "==> $*"; }
 
 paso "1/7 Servicio de la pantalla (panel-api) y de los vumetros (vu-server)"
 mkdir -p "$D" "$CONF" /data/INTERNAL/pantalla /home/volumio/vu-fl
+dpkg -s python3-qrcode >/dev/null 2>&1 || apt-get install -y python3-qrcode >/dev/null 2>&1 || echo "   (aviso: no se pudo instalar python3-qrcode; el QR para la tablet no va a aparecer)"
 install -m 755 "$AQUI"/server/panel-api.py "$AQUI"/server/vu-server.py "$AQUI"/server/asegurar-kiosk.sh "$AQUI"/server/mpd-reenganche.sh "$D"/
 install -m 644 "$AQUI"/server/fav.js "$AQUI"/server/plugin-onoff.js /home/volumio/vu-fl/
 install -m 755 "$AQUI"/server/revisar-actualizacion.sh /home/volumio/vu-fl/

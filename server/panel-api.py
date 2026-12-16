@@ -668,7 +668,7 @@ PANT_LOG = '/data/INTERNAL/pantalla/registro.log'
 MIME = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
         '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml',
         '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2',
-        '.txt': 'text/plain; charset=utf-8'}
+        '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json'}
 latido = {'t': 0.0, 'fps': 0, 'listo': False}
 captura_lock = threading.Lock()
 
@@ -905,7 +905,7 @@ def guardian_airplay():
 
 # --- seguridad ---
 import ipaddress
-CAMBIAN = ('/set', '/dormir', '/fav', '/pantalla-modo', '/registro')
+CAMBIAN = ('/set', '/dormir', '/fav', '/pantalla-modo', '/registro', '/kiosco')
 
 
 def red_local(ip):
@@ -928,6 +928,32 @@ def mismo_sitio(handler):
             if _up(v).netloc.lower() not in propios:
                 return False
     return True
+
+
+# --- Deck 90 en tablet / celular ---
+qr_mem = {'url': '', 'svg': b''}
+
+
+def url_remota():
+    return 'http://%s:8766/pantalla/' % (ip_local() or 'volumio.local')
+
+
+def qr_pantalla():
+    u = url_remota()
+    if qr_mem['url'] != u:
+        import io, qrcode, qrcode.image.svg
+        img = qrcode.make(u, image_factory=qrcode.image.svg.SvgPathImage, border=2, box_size=12)
+        b = io.BytesIO(); img.save(b)
+        qr_mem.update(url=u, svg=b.getvalue())
+    return qr_mem['svg']
+
+
+def kiosco(accion):
+    if accion in ('apagar', 'prender'):
+        subprocess.run(['sudo', '-n', 'systemctl', 'stop' if accion == 'apagar' else 'start', 'volumio-kiosk'], timeout=40)
+        pant_registrar('pantalla de la tele: ' + accion)
+    activo = subprocess.run(['systemctl', 'is-active', '--quiet', 'volumio-kiosk']).returncode == 0
+    return {'tele': 'prendida' if activo else 'apagada', 'url': url_remota()}
 
 
 class H(BaseHTTPRequestHandler):
@@ -1022,6 +1048,10 @@ class H(BaseHTTPRequestHandler):
             if v and self.client_address[0] in ('127.0.0.1', '::1', '::ffff:127.0.0.1'):
                 return self.responder(cambiar_pantalla(v))
             return self.responder({'modo': pant_modo(), 'cambio_solo_local': True})
+        if u.path == '/qr':
+            return self.enviar(qr_pantalla(), 'image/svg+xml', 'no-cache')
+        if u.path == '/kiosco':
+            return self.responder(kiosco(q.get('accion', [''])[0]))
         if u.path == '/version':
             return self.responder({'version': pant_version()})
         if u.path == '/captura':

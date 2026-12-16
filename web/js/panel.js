@@ -140,6 +140,7 @@ function popVolumen() {
     `<div style="font-size:40px;min-width:120px;text-align:center">${st.mute ? 'Mute' : `${v}%`}</div>` +
     '<button class="btn" data-a="vol+">+</button>' +
     `<button class="btn${st.mute ? ' on' : ''}" data-a="mute">Silencio</button></div>` +
+    `<input type="range" class="deslizador" min="0" max="100" value="${v}" data-a="volrango">` +
     '<div class="pista">También con Vol+ / Vol− del control o L2 / R2 del joystick.</div>';
 }
 
@@ -255,6 +256,9 @@ function popAjustes() {
   const sec = SECCIONES.find((x) => x[0] === seccion);
   for (const k of sec[2]) { const o = OPCIONES.find((x) => x[0] === k); if (o) h += filaOpcion(o); }
   if (seccion === 'sistema') {
+    h += bloqueQR();
+    h += `<div class="op"><span>Pantalla de la tele</span><button class="btn${tele !== 'apagada' ? ' on' : ''}" data-a="tele" data-m="prender">Prendida</button>` +
+      `<button class="btn${tele === 'apagada' ? ' on' : ''}" data-a="tele" data-m="apagar">Apagada (usar solo la tablet)</button></div>`;
     h += `<div class="op"><span>Ir a Volumio</span>${botonesIr()}</div>`;
     h += '<div class="op"><span>Pantalla</span><button class="btn on" data-a="pantalla" data-m="nueva">Deck 90</button>' +
       '<button class="btn" data-a="pantalla" data-m="np">Volver a Now Playing</button></div>';
@@ -264,6 +268,13 @@ function popAjustes() {
 }
 
 export const MARCA = '<span class="marca"><svg viewBox="0 0 30 20"><rect x="1" y="1" width="28" height="18" rx="3" fill="none" stroke="var(--ac)" stroke-width="1.6"/><circle cx="10" cy="9" r="3" fill="none" stroke="#c8ccd2" stroke-width="1.4"/><circle cx="20" cy="9" r="3" fill="none" stroke="#c8ccd2" stroke-width="1.4"/><path d="M7 19l2-4h12l2 4" fill="none" stroke="var(--ac)" stroke-width="1.4"/></svg><span class="d">DECK</span><span class="n">90</span></span>';
+// ---------- Deck 90 en tablet / celular ----------
+let tele = null, urlRemota = '';
+function leerTele() { api('/kiosco').then((j) => { tele = j.tele; urlRemota = j.url; refrescar(); }).catch(() => {}); }
+const bloqueQR = () => `<div class="qr"><img src="/qr" alt="QR"><div><b>Deck 90 en la tablet o el celular</b>` +
+  `<span>Escaneá el código con la cámara (mismo WiFi que el equipo) o escribí:</span><code>${esc(urlRemota || '…')}</code>` +
+  '<small>Para que quede como una app a pantalla completa: en el navegador de la tablet, menú → <b>Agregar a pantalla de inicio</b>.</small></div></div>';
+
 // ---------- ir a Volumio (biblioteca, cola, configuración) y volver ----------
 const DESTINOS = [['/browse', 'Biblioteca'], ['/queue', 'Cola'], ['/settings', 'Configuración'],
   ['/plugin/audio_interface-alsa_controller', 'Reproducción y volumen'], ['/plugin-manager', 'Complementos']];
@@ -271,6 +282,7 @@ const botonesIr = () => DESTINOS.map(([u, t]) => `<button class="btn" data-a="ir
 function popSalir() {
   return '<h3>Ir a Volumio ' + MARCA + '</h3>' +
     `<div class="fila">${botonesIr()}</div>` +
+    `<div class="bloque">${bloqueQR()}</div>` +
     '<div class="bloque"><div class="fila"><button class="btn on" data-a="quedarme">Quedarme acá</button></div>' +
     '<div class="pista">Para volver a Deck 90 desde Volumio: botón <b>Home</b> del control o <b>PS</b> del joystick ' +
     '(o Volver hasta salir de la biblioteca).</div></div>';
@@ -303,6 +315,7 @@ export function abrir(p) {
   if (p === 'sistema' || p === 'monitor') leerSis();
   if (p === 'clima') leerClima();
   if (p === 'formato') leerCalidad();
+  if (p === 'ajustes' || p === 'salir') leerTele();
   pop.classList.toggle('completo', p === 'ajustes');
   refrescar(); ubicarPop();
   pop.classList.add('ver'); pop.scrollTop = 0;
@@ -321,7 +334,13 @@ async function clicPop(b) {
   const a = b.dataset.a;
   if (a === 'vol-' || a === 'vol+') acciones.volumen(a === 'vol+' ? '+' : '-');
   else if (a === 'mute') acciones.silencio();
-  else if (a === 'sec') { seccion = b.dataset.m; refrescar(); }
+  else if (a === 'sec') { b.focus(); seccion = b.dataset.m; refrescar(); }
+  else if (a === 'tele') {
+    const m = b.dataset.m;
+    if (m === 'apagar' && confirmar !== 'tele') { confirmar = 'tele'; b.textContent = '¿Seguro? OK otra vez'; setTimeout(() => { confirmar = null; refrescar(); }, 6000); return; }
+    confirmar = null; b.textContent = m === 'apagar' ? 'Apagando…' : 'Prendiendo…';
+    api(`/kiosco?accion=${m}`, 45000).then((j) => { tele = j.tele; refrescar(); }).catch(() => {});
+  }
   else if (a === 'fav') favorito();
   else if (a === 'ir') location.href = `${VOLUMIO}${b.dataset.m}`;
   else if (a === 'quedarme') cerrar(false);
@@ -343,6 +362,7 @@ async function clicPop(b) {
 export function iniciarPanel() {
   panel.addEventListener('click', (e) => { const s = e.target.closest('.sec'); if (s) abrir(s.dataset.p); });
   pop.addEventListener('click', (e) => { const b = e.target.closest('.btn'); if (b) clicPop(b); });
+  pop.addEventListener('change', (e) => { if (e.target.dataset.a === 'volrango') acciones.volumen(Number(e.target.value)); });
   // en Ajustes, pararse sobre una sección ya muestra sus opciones (como en una tele)
   pop.addEventListener('focusin', (e) => { const b = e.target.closest('[data-a=sec]'); if (b && b.dataset.m !== seccion) { seccion = b.dataset.m; refrescar(); } });
   document.addEventListener('pointerdown', (e) => {          // mouse / táctil: tocar afuera cierra

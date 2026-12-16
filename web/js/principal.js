@@ -21,6 +21,8 @@ const VU_ALTO = { tv: 300, barra: 300, compacto: 220, mini: 124 };
 function disenoAuto() {
   const a = innerWidth / innerHeight;
   if (a >= 2.6) return 'barra';                                  // 1280x400, 1920x480, 1920x440...
+  // tablets y celulares (táctiles, fuera del kiosco): diseño compacto, con botones grandes para el dedo
+  if (!KIOSCO && matchMedia('(pointer: coarse)').matches && innerWidth < 1400) return innerWidth <= 520 ? 'mini' : 'compacto';
   if (innerWidth <= 520 || innerHeight <= 340) return 'mini';    // 480x320, 320x240
   if (innerWidth <= 1100) return 'compacto';                     // 800x480, 1024x600
   return 'tv';

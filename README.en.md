@@ -4,13 +4,14 @@
 It replaces Volumio's TV screen with a lighter, nicer one: live VU meters and spectrum, karaoke lyrics, weather,
 real quality all the way to the DAC, and a "rack" mode that looks like a hi-fi system.
 
-> ⚠️ **ALPHA (0.2).** Only tested on the author's setup: Raspberry Pi 5 + Volumio 4.262 + HDMI TV.
+> ⚠️ **ALPHA (0.3).** Only tested on the author's setup: Raspberry Pi 5 + Volumio 4.262 + HDMI TV.
 > Back up your Volumio before installing. The interface is in Spanish for now.
 
 ![Deck 90 rack mode](docs/capturas/deck90-rack.jpg)
 
 ## Features
 
+- On a tablet or phone: scan the QR in Settings → System and control it by touch like a small stereo; you can even turn the TV screen off.
 - Adapts to the screen shape: 16:9 TV, hi-fi style bar displays (1280×400, 1920×480), 7" touch screens and 3.5" mini screens, each with its own layout.
 - Now-playing screen designed at 1920×1080 (auto-scales to other resolutions): big cover, blurred background, track info, progress bar, "up next".
 - Live VU meters and spectrum (8 meter models incl. animated cassette decks, 3 spectrum analyzers) with automatic shuffle and smooth crossfades.
