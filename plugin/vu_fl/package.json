@@ -1,0 +1,24 @@
+{
+  "name": "vu_fl",
+  "version": "1.0.0",
+  "description": "Deck 90: pantalla de reproduccion para la tele, con vumetros, espectro, letra, clima y calidad.",
+  "main": "index.js",
+  "author": "Damian + Claude",
+  "license": "MIT",
+  "volumio_info": {
+    "prettyName": "Deck 90",
+    "plugin_type": "user_interface",
+    "icon": "fa-music",
+    "os": [
+      "bookworm"
+    ],
+    "architectures": [
+      "armhf"
+    ],
+    "has_alsa_contribution": true
+  },
+  "engines": {
+    "node": ">=14",
+    "volumio": ">=3"
+  }
+}

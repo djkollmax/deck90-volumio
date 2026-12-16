@@ -1,0 +1,7 @@
+/* Marca bien visible lo que esta seleccionado con el control remoto / joystick */
+*:focus, *:focus-visible {
+  outline: 4px solid #ffb300 !important;
+  outline-offset: 3px !important;
+  border-radius: 8px !important;
+  box-shadow: 0 0 18px 4px rgba(255, 179, 0, .55) !important;
+}

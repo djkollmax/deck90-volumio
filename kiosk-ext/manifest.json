@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Deck 90 - control remoto en Volumio",
+  "version": "0.1.0",
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "css": ["foco.css"],
+      "js": ["control.js", "deck90-tarjeta.js"],
+      "run_at": "document_end",
+      "all_frames": true
+    }
+  ]
+}

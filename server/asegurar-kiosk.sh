@@ -1,0 +1,22 @@
+#!/bin/bash
+# Corre como root ANTES de cada arranque del kiosco (ExecStartPre del servicio volumio-kiosk).
+# Repone lo nuestro si el plugin touch_display reescribio /opt/volumiokiosk.sh. Idempotente.
+K=/opt/volumiokiosk.sh
+J=/data/configuration/user_interface/vu_fl/pantalla.json
+LOG=/data/INTERNAL/pantalla/registro.log
+mkdir -p "$(dirname $LOG)"
+anotar() { echo "$(date '+%F %T') asegurar-kiosk: $*" >> "$LOG"; }
+[ -f "$K" ] || exit 0
+modo=$(python3 -c "import json; print(json.load(open('$J')).get('modo', 'np'))" 2>/dev/null || echo np)
+if [ "$modo" = nueva ]; then url='http://localhost:8766/pantalla/?kiosk=1'; elif [ -d /data/plugins/user_interface/now_playing ]; then url='http://localhost:4004'; else url='http://localhost:3000'; fi
+if ! grep -qF " $url" "$K"; then
+  sed -i -E "s#http://localhost:(3000|4004|8766/pantalla/\?kiosk=1)/?\s*\$#${url}#" "$K"
+  if grep -qF "$url" "$K"; then anotar "URL de la pantalla -> $url"; else anotar "OJO: no pude poner la URL $url"; fi
+fi
+if ! grep -q 'xset -dpms' "$K"; then
+  sed -i 's#^openbox-session &$#openbox-session \&\n(sleep 2; xset s off; xset s noblank; xset -dpms) \&#' "$K"
+  anotar "DPMS apagado repuesto"
+fi
+grep -q 'load-extension=/home/volumio/kiosk-ext' "$K" || anotar "OJO: falta --load-extension (control.js de la biblioteca no va a andar)"
+grep -q 'remote-debugging-port=9222' "$K" || anotar "OJO: falta --remote-debugging-port=9222 (kiosk.js no va a andar)"
+exit 0

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es" translate="no" class="sin-foco">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<title>Deck 90</title>
+<link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="toast.css">
+<link rel="stylesheet" href="extra.css">
+</head>
+<body>
+<canvas id="fondo" width="64" height="36"></canvas>
+<div id="velo"></div>
+<div id="conexion" class="ver">Conectando con Volumio…</div>
+
+<main id="principal">
+  <div id="tapa">
+    <img id="img-a" alt=""><img id="img-b" alt="">
+    <div id="tarjeta"></div>
+    <div id="vivo">● EN VIVO</div>
+    <div id="pausa"><svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg></div>
+  </div>
+  <section id="texto">
+    <h1 id="titulo"></h1>
+    <div id="artista"></div>
+    <div id="album"></div>
+    <div id="letra"><div class="ya"></div><div class="sig"></div></div>
+    <div id="controles">
+      <button data-cmd="aleatorio" id="b-aleatorio" title="Aleatorio"><svg viewBox="0 0 24 24"><path d="M10.6 9.2 5.4 4 4 5.4l5.2 5.2 1.4-1.4ZM14.5 4l2 2L4 18.6 5.4 20 18 7.5l2 2V4h-5.5Zm.3 9.4-1.4 1.4 3.1 3.1-2 2.1H20v-5.5l-2 2-3.2-3.1Z"/></svg></button>
+      <button data-cmd="anterior" title="Anterior"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg></button>
+      <button data-cmd="play" id="b-play" class="grande" title="Play / pausa"><svg viewBox="0 0 24 24"><path id="ico-play" d="M8 5v14l11-7z"/></svg></button>
+      <button data-cmd="siguiente" title="Siguiente"><svg viewBox="0 0 24 24"><path d="m6 18 8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg></button>
+      <button data-cmd="repetir" id="b-repetir" title="Repetir"><svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7Zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4Z"/></svg><b id="rep1">1</b></button>
+      <button data-cmd="favorito" id="b-fav" title="Favorito"><svg viewBox="0 0 24 24"><path d="M12 21.4 10.6 20C5.4 15.4 2 12.3 2 8.5 2 5.4 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1A6 6 0 0 1 16.5 3C19.6 3 22 5.4 22 8.5c0 3.8-3.4 6.9-8.6 11.5L12 21.4Z"/></svg></button>
+    </div>
+    <div id="barra" tabindex="0"><span id="t-ya">0:00</span><div class="pista"><i id="progreso"></i></div><span id="t-total"></span>
+      <div id="ayuda-barra">◀ ▶ adelantar · OK para salir</div></div>
+    <div id="siguiente" tabindex="0"></div>
+  </section>
+</main>
+
+<nav id="panel">
+  <button class="sec" data-p="clima"><img class="wx" id="p-wxi" alt=""><div class="col"><div class="big"><span id="p-temp">--°</span><span id="p-alerta"></span></div><div class="small" id="p-wxd">—</div></div></button>
+  <div class="sep"></div>
+  <button class="sec col" data-p="formato"><span class="badge" id="p-badge">AUDIO</span><div class="small" id="p-q">—</div></button>
+  <div class="sep"></div>
+  <button class="sec col" data-p="volumen"><div class="vol"><svg viewBox="0 0 24 24"><path id="p-volp" d="M3 9v6h4l5 5V4L7 9H3z"/></svg><div class="barra"><i id="p-volb"></i></div></div><div class="small" id="p-volt">Volumen</div></button>
+  <div class="sep"></div>
+  <button class="sec col" id="p-mon" data-p="monitor"><div class="temp" id="p-temp2">--°</div><div class="mini" id="p-cpu">CPU --</div></button>
+  <div class="sep" id="p-monsep"></div>
+  <button class="sec col" data-p="sistema"><div class="big" id="p-hora">--:--</div><div class="small" id="p-fecha"></div></button>
+  <button class="sec gear" data-p="ajustes" title="Ajustes"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1l.4 2.6h4l.4-2.6c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5zM13 15.5A3.5 3.5 0 1 1 13 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button>
+</nav>
+<div id="pop"></div>
+<div id="franja-foco" tabindex="0"></div>
+<div id="osd"></div>
+<div id="toast"></div>
+<div id="reposo"><div id="r-centro"><div id="r-hora"></div><div id="r-fecha"></div><div id="r-clima"></div></div><div id="r-pausa"></div><div id="r-marca"></div></div>
+<div id="cola"><div class="c-cab"><h2>Cola de reproducción</h2><button id="c-cerrar" title="Cerrar">✕</button></div><div id="c-lista"></div><div id="c-pie"></div></div>
+
+<script type="module" src="js/principal.js"></script>
+<script src="js/vumetros.js"></script>
+</body>
+</html>

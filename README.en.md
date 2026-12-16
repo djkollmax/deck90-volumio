@@ -1,0 +1,42 @@
+# Deck 90 for Volumio
+
+**A "now playing" screen for the living-room TV, built to be driven with a remote control.**
+It replaces Volumio's TV screen with a lighter, nicer one: live VU meters and spectrum, karaoke lyrics, weather,
+real quality all the way to the DAC, and a "rack" mode that looks like a hi-fi system.
+
+> ⚠️ **ALPHA (0.1).** Only tested on the author's setup: Raspberry Pi 5 + Volumio 4.262 + HDMI TV.
+> Back up your Volumio before installing. The interface is in Spanish for now.
+
+![Deck 90 rack mode](docs/capturas/deck90-rack.jpg)
+
+## Features
+
+- Now-playing screen designed at 1920×1080 (auto-scales to other resolutions): big cover, blurred background, track info, progress bar, "up next".
+- Live VU meters and spectrum (8 meter models incl. animated cassette decks, 3 spectrum analyzers) with automatic shuffle and smooth crossfades.
+- **Rack mode**: all units stacked on the right (cassette deck, needle meters, LED meter, 10-band spectrum), info on the left.
+- Realistic cassettes: tape moves with the remaining time, reels spin like a real deck, clickable transport buttons, tap the display for countdown.
+- Synced karaoke lyrics (LRCLIB), real covers for web radios (iTunes), station cards (radio-browser).
+- Top panel: weather with forecast and severe-weather warning (Open-Meteo, no API key), source logo and real output quality, volume, system monitor (temp, CPU, fps), clock and sleep timer.
+- Full-screen settings, idle clock screen, queue view.
+- Works with remote control, gamepad, keyboard, mouse and touch.
+- Self-healing: falls back to the previous screen if it fails to start, restores the kiosk config if Volumio rewrites it, AirPlay watchdog.
+
+## Requirements
+
+- Volumio 4 (Bookworm) on Raspberry Pi (tested on Pi 5).
+- Volumio's **Touch Display** plugin enabled (HDMI kiosk).
+- Volumio's **PeppyMeter Basic** plugin installed (provides `libpeppyalsa.so`; it can stay disabled).
+
+## Install (alpha)
+
+```bash
+git clone https://github.com/<your-user>/deck90-volumio.git
+cd deck90-volumio
+sudo bash install.sh --ciudad "London" --lat 51.51 --lon -0.13
+```
+
+Uninstall: `sudo bash uninstall.sh`. From a PC or phone: `http://<volumio-ip>:8766/pantalla/`
+
+## License
+
+MIT — see [LICENSE](LICENSE) and [THIRD_PARTY.md](THIRD_PARTY.md). Deck 90 is a project by Damián, built with help from Claude.

@@ -1,0 +1,9 @@
+[Unit]
+Description=Control remoto Argon para Volumio
+After=volumio.service
+[Service]
+ExecStart=/usr/bin/python3 /usr/local/bin/argon-ir-volumio.py
+Restart=always
+RestartSec=3
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,41 @@
+/* ---------- avisos: una línea fina arriba a la izquierda, en la franja libre sobre la tapa ---------- */
+#toast { position: fixed; top: 14px; left: 40px; z-index: 75; display: flex; align-items: center; gap: 10px;
+  height: 44px; max-width: 600px; padding: 0 18px 0 6px; border-radius: 22px; color: #f2f2f2; white-space: nowrap;
+  background: rgba(14,14,16,.9); border: 1px solid rgba(255,255,255,.08);
+  box-shadow: 0 6px 18px rgba(0,0,0,.4);
+  opacity: 0; transform: translateY(-8px); transition: opacity .3s ease, transform .3s ease; pointer-events: none; }
+html.p-vertical #toast { max-width: 1200px; }
+#toast.ver { opacity: 1; transform: none; }
+#toast i { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--ac); }
+#toast i svg { width: 18px; height: 18px; fill: #111; }
+#toast b { font-size: 18px; font-weight: 600; letter-spacing: .2px; }
+#toast span { font-size: 17px; color: #aeb3bb; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#toast span::before { content: '·'; margin: 0 8px 0 0; color: #6f747c; }
+#toast.t-error i { background: #ff6a5a; }
+#toast.t-ok i { background: var(--ac); }
+
+/* volumen: el bloque del panel se ilumina cuando cambia (en vez de un cartel en el medio) */
+#panel .sec[data-p=volumen] { transition: background .25s, box-shadow .25s; }
+#panel .sec.cambio { background: var(--acf) !important; box-shadow: inset 0 0 0 2px var(--ac) !important; }
+#panel .sec.cambio .small { color: #f2f2f2; }
+#osd { display: none !important; }
+
+/* conexión: misma línea visual que los avisos */
+#conexion { top: 14px !important; height: 44px; line-height: 32px; border-radius: 22px !important; }
+
+/* ---------- marca Deck 90 ---------- */
+.marca { display: inline-flex; align-items: center; gap: 8px; float: right; margin-top: -3px; text-transform: none; }
+.marca svg { width: 30px; height: 20px; }
+.marca .d { font-size: 12px; letter-spacing: 5px; color: #8d929b; font-weight: 600; }
+.marca .n { font-size: 17px; letter-spacing: 1px; color: var(--ac); font-weight: 800; font-style: italic; margin-left: -4px; }
+
+/* aviso de tiempo peligroso al lado de la temperatura */
+#p-alerta { display: none; width: 30px; height: 30px; margin-left: 8px; vertical-align: 6px; }
+#p-alerta.ver { display: inline-block; }
+#p-alerta svg { width: 100%; height: 100%; }
+#pop .alerta { display: flex; gap: 14px; align-items: center; padding: 12px 16px; border-radius: 12px; margin-bottom: 14px;
+  background: rgba(255,204,0,.12); border: 1px solid rgba(255,204,0,.45); }
+#pop .alerta.naranja { background: rgba(255,122,26,.14); border-color: rgba(255,122,26,.6); }
+#pop .alerta svg { width: 44px; height: 44px; flex: none; }
+#pop .alerta b { display: block; font-size: 22px; }
+#pop .alerta small { display: block; font-size: 15px; color: #b4b8c0; margin-top: 3px; }

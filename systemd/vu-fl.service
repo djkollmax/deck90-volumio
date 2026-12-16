@@ -1,0 +1,10 @@
+[Unit]
+Description=VU FL - niveles de audio para Now Playing
+After=volumio.service
+[Service]
+User=volumio
+ExecStart=/usr/bin/python3 /usr/local/lib/volumio-ctl/vu-server.py
+Restart=always
+RestartSec=2
+[Install]
+WantedBy=multi-user.target

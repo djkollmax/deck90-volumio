@@ -1,0 +1,17 @@
+{
+  "name": "eq_rock",
+  "version": "1.0.0",
+  "description": "Ecualizador liviano (ALSA equal + CAPS Eq10) con curva rock. Compatible con PeppyMeter.",
+  "main": "index.js",
+  "author": "Damian + Claude",
+  "license": "MIT",
+  "volumio_info": {
+    "prettyName": "EQ Rock",
+    "plugin_type": "audio_interface",
+    "icon": "fa-sliders",
+    "os": ["bookworm"],
+    "architectures": ["armhf"],
+    "has_alsa_contribution": true
+  },
+  "engines": { "node": ">=14", "volumio": ">=3" }
+}
