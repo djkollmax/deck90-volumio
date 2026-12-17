@@ -175,6 +175,7 @@ function tic() {
 }
 
 export async function favorito() {
+  if (st.service === 'spotless') { aviso('Favoritos de Spotless', 'Usá el corazón de Spotless (se guarda en ListenBrainz)', 3000, 'corazon'); return; }
   aviso('Guardando en Favoritos…', '', 1500, 'corazon');
   try {
     const j = await api('/fav', 15000);

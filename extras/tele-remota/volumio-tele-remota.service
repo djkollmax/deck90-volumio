@@ -1,0 +1,13 @@
+[Unit]
+Description=Tele remota (noVNC en el puerto 6080)
+After=volumio-kiosk.service
+
+[Service]
+User=volumio
+ExecStart=/usr/local/lib/volumio-ctl/tele-remota.sh
+ExecStopPost=/usr/bin/pkill -u volumio -x x11vnc
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

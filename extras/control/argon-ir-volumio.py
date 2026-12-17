@@ -8,6 +8,8 @@ Control remoto Argon -> Volumio (receptor IR del case en GPIO23, NEC).
   Menu ............ play / pausa      (mantener 1 s = cambiar vista: tapa / vumetros / espectro)
   Vol+ / Vol- ..... volumen (mantener = sigue)
   Power ........... lo maneja el case
+Con Spotless abierto: flechas/OK lo manejan, Menu = play/pausa (mantener = siguiente),
+  Atras = cierra Spotless y va a la Biblioteca, Home = lo esconde (sigue sonando y se ve en Deck 90).
 Si no se toca nada 75 s, vuelve solo a Reproduciendo y al vumetro.
 Uso: argon-ir-volumio.py [test]
 """
@@ -17,6 +19,7 @@ import volumio_ctl as V
 
 EV_SYN, EV_KEY, EV_MSC, MSC_SCAN = 0, 1, 4, 4
 K_UP, K_DOWN, K_LEFT, K_RIGHT, K_ENTER, K_ESC = 103, 108, 105, 106, 28, 1
+K_SPACE, K_Z, K_B = 57, 44, 48   # Spotless: play/pausa, anterior, siguiente
 B_UP, B_DOWN, B_LEFT, B_RIGHT, B_OK, B_BACK, B_HOME, B_MENU, B_VUP, B_VDN = \
     0xca, 0xd2, 0x99, 0xc1, 0xce, 0x90, 0xcb, 0x9d, 0x80, 0x81
 FLECHA = {B_UP: K_UP, B_DOWN: K_DOWN, B_LEFT: K_LEFT, B_RIGHT: K_RIGHT}
@@ -27,7 +30,7 @@ EVF = 'llHHi'; EVS = struct.calcsize(EVF)
 def teclado():
     fd = os.open('/dev/uinput', os.O_WRONLY | os.O_NONBLOCK)
     fcntl.ioctl(fd, 0x40045564, EV_KEY)
-    for c in (K_UP, K_DOWN, K_LEFT, K_RIGHT, K_ENTER, K_ESC):
+    for c in (K_UP, K_DOWN, K_LEFT, K_RIGHT, K_ENTER, K_ESC, K_SPACE, K_Z, K_B):
         fcntl.ioctl(fd, 0x40045565, c)
     fcntl.ioctl(fd, 0x405c5503, struct.pack('HHHH80sI', 0x06, 0x1234, 0x5679, 1, b'Argon IR Volumio', 0))
     fcntl.ioctl(fd, 0x5501)
@@ -56,6 +59,12 @@ def presion(cod, repeticion=False):
         V.api("volume&volume=" + ("plus" if cod == B_VUP else "minus")); return
     if cod == B_MENU:
         return                                    # se decide al soltar / mantener
+    if V.spotless_visible():                      # Spotless a la vista en la tele
+        if cod in FLECHA: pulsar(FLECHA[cod])
+        elif cod == B_OK: pulsar(K_ENTER)
+        elif cod == B_BACK and not repeticion: V.spotless_salir("lib")
+        elif cod == B_HOME and not repeticion: V.spotless_esconder()   # sigue sonando, se ve en Deck 90
+        return
     gastado = V.tocar() if not repeticion else False
     if gastado: return
     if cod in FLECHA: pulsar(FLECHA[cod])
@@ -95,10 +104,13 @@ def correr(mostrar=False):
         if actual is not None and not mostrar:
             if ahora - ultimo > 0.18:                         # se solto
                 if actual == B_MENU and not menu_hecho:
-                    V.api("toggle")
+                    if V.spotless_abierto(): V.spotless_cmd("PlayPause")
+                    else: V.api("toggle")
                 actual = None
             elif actual == B_MENU and not menu_hecho and ahora - desde > 0.9:
-                V.cambiar_vista(); menu_hecho = True
+                if V.spotless_abierto(): V.spotless_cmd("Next")   # Spotless: mantener Menu = siguiente
+                else: V.cambiar_vista()
+                menu_hecho = True
             elif actual in REPITE and ahora - desde > 0.32 and ahora - rep > 0.10:
                 presion(actual, repeticion=True); rep = ahora
         elif actual is not None and ahora - ultimo > 0.18:

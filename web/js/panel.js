@@ -3,6 +3,7 @@ import { $, esc, dos, texto, html, api, VOLUMIO, DIAS, DIAS_L, MESES, medidor } 
 import { st, cola, on, acciones } from './volumio.js';
 import { pr, onPrefs, setPref, ACENTOS } from './prefs.js';
 import { favorito } from './reproduciendo.js';
+import { aviso } from './avisos.js';
 
 const pop = $('pop'), panel = $('panel');
 export let abierta = null;
@@ -89,7 +90,9 @@ async function leerCalidad() {
   let ico = LOGOS[cal.servicio];
   const estilo = pr.fuente || 'logo';
   if (estilo === 'nombre') ico = null;
-  const logo = ico ? `<i class="logo" style="background-image:url('${VOLUMIO}/albumart?sourceicon=${ico}')"></i>` : '';
+  if (cal.servicio === 'spotless' && estilo !== 'nombre') ico = 'spotless';
+  const urlIco = ico === 'spotless' ? '/pantalla/iconos/spotless.png' : `${VOLUMIO}/albumart?sourceicon=${ico}`;
+  const logo = ico ? `<i class="logo" style="background-image:url('${urlIco}')"></i>` : '';
   const txt = esc((cal.fuente || 'Audio').toUpperCase().slice(0, 16));
   html('p-badge', estilo === 'sololog' && ico ? logo : logo + txt);
   $('p-badge').className = `badge${cal.nivel === 'hires' ? ' hires' : ''}${ico ? ' conlogo' : ''}${ico && estilo === 'sololog' ? ' sololog' : ''}`;
@@ -257,6 +260,8 @@ function popAjustes() {
   for (const k of sec[2]) { const o = OPCIONES.find((x) => x[0] === k); if (o) h += filaOpcion(o); }
   if (seccion === 'sistema') {
     h += bloqueQR();
+    h += filaSpotless();
+    h += filaTeleClave();
     h += `<div class="op"><span>Pantalla de la tele</span><button class="btn${tele !== 'apagada' ? ' on' : ''}" data-a="tele" data-m="prender">Prendida</button>` +
       `<button class="btn${tele === 'apagada' ? ' on' : ''}" data-a="tele" data-m="apagar">Apagada (usar solo la tablet)</button></div>`;
     h += `<div class="op"><span>Ir a Volumio</span>${botonesIr()}</div>`;
@@ -270,7 +275,21 @@ function popAjustes() {
 export const MARCA = '<span class="marca"><svg viewBox="0 0 30 20"><rect x="1" y="1" width="28" height="18" rx="3" fill="none" stroke="var(--ac)" stroke-width="1.6"/><circle cx="10" cy="9" r="3" fill="none" stroke="#c8ccd2" stroke-width="1.4"/><circle cx="20" cy="9" r="3" fill="none" stroke="#c8ccd2" stroke-width="1.4"/><path d="M7 19l2-4h12l2 4" fill="none" stroke="var(--ac)" stroke-width="1.4"/></svg><span class="d">DECK</span><span class="n">90</span></span>';
 // ---------- Deck 90 en tablet / celular ----------
 let tele = null, urlRemota = '';
-function leerTele() { api('/kiosco').then((j) => { tele = j.tele; urlRemota = j.url; refrescar(); }).catch(() => {}); }
+let spot = { instalado: false, abierto: false };
+let teleClave = null;
+function leerTele() { api('/kiosco').then((j) => { tele = j.tele; urlRemota = j.url; refrescar(); }).catch(() => {});
+  api('/spotless').then((j) => { spot = j; refrescar(); }).catch(() => {});
+  api('/tele-clave').then((j) => { teleClave = j.tiene; refrescar(); }).catch(() => {}); }
+const filaSpotless = () => !spot.instalado ? '' : `<div class="op"><span>Spotless</span>` +
+  (spot.abierto ? (spot.visible ? `<button class="btn" data-a="spotless" data-m="esconder">Ver en Deck 90 (sigue sonando)</button>` : `<button class="btn" data-a="spotless" data-m="abrir">Mostrar Spotless</button>`) + `<button class="btn" data-a="spotless" data-m="cerrar">Cerrar Spotless</button>`
+               : `<button class="btn" data-a="spotless" data-m="abrir">Abrir Spotless en la tele</button>`) +
+  `<span class="nota">reproductor de Spotify de Nico (Premium)</span></div>`;
+const filaTeleClave = () => teleClave === null ? '' :
+  `<div class="op tclave"><span>Tele remota<small>manejar la tele desde la PC</small></span>` +
+  (teleClave ? `<input type="password" id="tc-actual" placeholder="clave actual" autocomplete="current-password">` : '') +
+  `<input type="password" id="tc-nueva" placeholder="${teleClave ? 'clave nueva (vacía = quitar)' : 'clave nueva (4 a 8)'}" maxlength="8" autocomplete="new-password">` +
+  `<button class="btn" data-a="teleclave">${teleClave ? 'Cambiar' : 'Poner clave'}</button>` +
+  `<span class="nota" id="tc-msj">${teleClave ? 'tiene clave' : 'SIN CLAVE: cualquiera en tu WiFi puede manejarla'}</span></div>`;
 const bloqueQR = () => `<div class="qr"><img src="/qr" alt="QR"><div><b>Deck 90 en la tablet o el celular</b>` +
   `<span>Escaneá el código con la cámara (mismo WiFi que el equipo) o escribí:</span><code>${esc(urlRemota || '…')}</code>` +
   '<small>Para que quede como una app a pantalla completa: en el navegador de la tablet, menú → <b>Agregar a pantalla de inicio</b>.</small></div></div>';
@@ -282,6 +301,7 @@ const botonesIr = () => DESTINOS.map(([u, t]) => `<button class="btn" data-a="ir
 function popSalir() {
   return '<h3>Ir a Volumio ' + MARCA + '</h3>' +
     `<div class="fila">${botonesIr()}</div>` +
+    (spot.instalado ? `<div class="bloque">${filaSpotless()}</div>` : '') +
     `<div class="bloque">${bloqueQR()}</div>` +
     '<div class="bloque"><div class="fila"><button class="btn on" data-a="quedarme">Quedarme acá</button></div>' +
     '<div class="pista">Para volver a Deck 90 desde Volumio: botón <b>Home</b> del control o <b>PS</b> del joystick ' +
@@ -340,6 +360,21 @@ async function clicPop(b) {
     if (m === 'apagar' && confirmar !== 'tele') { confirmar = 'tele'; b.textContent = '¿Seguro? OK otra vez'; setTimeout(() => { confirmar = null; refrescar(); }, 6000); return; }
     confirmar = null; b.textContent = m === 'apagar' ? 'Apagando…' : 'Prendiendo…';
     api(`/kiosco?accion=${m}`, 45000).then((j) => { tele = j.tele; refrescar(); }).catch(() => {});
+  }
+  else if (a === 'teleclave') {
+    const act = (document.getElementById('tc-actual') || {}).value || '';
+    const nue = (document.getElementById('tc-nueva') || {}).value || '';
+    const msj = document.getElementById('tc-msj');
+    if (msj) msj.textContent = 'Guardando…';
+    fetch('/tele-clave', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ actual: act, nueva: nue }) })
+      .then((r) => r.json()).then((j) => {
+        if (j.ok) { teleClave = j.tiene; refrescar(); aviso(j.tiene ? 'Tele remota con clave' : 'Tele remota sin clave', j.tiene ? 'La PC la va a pedir al conectarse' : '', 3000); }
+        else if (msj) msj.textContent = j.error || 'No se pudo';
+      }).catch(() => { if (msj) msj.textContent = 'No se pudo'; });
+  }
+  else if (a === 'spotless') {
+    b.textContent = { abrir: 'Abriendo…', cerrar: 'Cerrando…', esconder: 'Escondiendo…' }[b.dataset.m] || '…';
+    api(`/spotless?accion=${b.dataset.m}`, 35000).then((j) => { spot = j; refrescar(); }).catch(() => {});
   }
   else if (a === 'fav') favorito();
   else if (a === 'ir') location.href = `${VOLUMIO}${b.dataset.m}`;

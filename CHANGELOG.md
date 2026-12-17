@@ -1,5 +1,13 @@
 # Cambios
 
+## 0.4.0-alpha — 16-dic-2026
+- **Tele remota (extra opcional):** ver y manejar la pantalla de la tele desde el navegador de la PC (noVNC), con mouse y teclado. Con clave opcional que se pone en Deck 90 → Ajustes → Sistema → Tele remota (la escribe el usuario; si se cambia, pide la actual). Ver `extras/tele-remota/`.
+- **Menos CPU cuando otra ventana tapa a Deck 90:** los vúmetros dejan de dibujarse mientras están tapados (en la Pi 5, el navegador pasa de ~95 % a ~3 %).
+- **Reproductores externos (opcional):** Deck 90 puede mostrar lo que suena en un reproductor externo que exponga MPRIS a través de un puente local, con sus vúmetros, letra y tapa; los botones de Deck 90, el control remoto y el joystick lo manejan. Si no hay ninguno instalado, no cambia nada.
+- **Vúmetros más robustos:** protección contra gradientes con radio negativo en ventanas muy chicas.
+- **panel-api:** acepta pedidos de la interfaz de Volumio del mismo equipo (mosaicos de la Biblioteca); vigila que dos reproductores no se peleen por el DAC.
+- **Respaldo y chequeo de actualización:** más puntos revisados después de actualizar Volumio.
+
 ## 0.3.1-alpha — 16-dic-2026
 - **Pantalla completa en la tablet o el celular**: al primer toque Deck 90 oculta las barras del navegador (Chrome por http no abre la app a pantalla completa desde el ícono). En la tele no cambia nada.
 - **Mosaico "Deck 90" en la Biblioteca de Volumio desde cualquier navegador** (tablet, celular, PC), no solo en la tele. Se repone solo si una actualización de Volumio lo borra; `uninstall.sh` lo saca.

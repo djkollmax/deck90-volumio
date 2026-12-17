@@ -92,6 +92,7 @@ def vigilar(ultimo=[0.0]):
     ahora = time.time()
     if ahora - ultimo[0] < 1.5: return
     ultimo[0] = ahora
+    if spotless_visible(): return
     if not os.path.exists(OCULTO): return
     try: quieto = ahora - os.path.getmtime(MARCA)
     except OSError: quieto = INACTIVO + 1
@@ -128,3 +129,46 @@ def cambiar_vista():
     try: os.remove(OCULTO)
     except OSError: pass
     subprocess.Popen(TOGGLE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+# ---------- Spotless (reproductor de Nico, dentro de Volumio) ----------
+SPOTLESS = "/usr/local/lib/volumio-ctl/spotless.sh"
+_cache_sp = [0.0, False]
+def spotless_abierto():
+    """True si Spotless esta abierto en la tele (cache de 1 s)."""
+    ahora = time.time()
+    if ahora - _cache_sp[0] < 1.0:
+        return _cache_sp[1]
+    r = subprocess.run(["pgrep", "-f", "^/opt/Spotless/spotless"], capture_output=True).returncode == 0
+    _cache_sp[0] = ahora; _cache_sp[1] = r
+    return r
+
+def spotless_salir(destino="lib"):
+    """Cierra Spotless del todo (no queda nada corriendo) y deja la tele en la biblioteca o en Deck 90."""
+    subprocess.run([SPOTLESS, "cerrar"], capture_output=True, timeout=20)
+    _cache_sp[0] = 0.0
+    _cache_vis[0] = 0.0
+    kiosk(destino)
+
+_cache_vis = [0.0, False]
+def spotless_visible():
+    """True si Spotless esta a la vista en la tele (no escondido). Cache de 1 s."""
+    if not spotless_abierto():
+        return False
+    ahora = time.time()
+    if ahora - _cache_vis[0] < 1.0:
+        return _cache_vis[1]
+    r = subprocess.run([SPOTLESS, "visible"], capture_output=True, text=True, timeout=5).stdout.strip() == "si"
+    _cache_vis[0] = ahora; _cache_vis[1] = r
+    return r
+
+def spotless_cmd(c):
+    """PlayPause / Next / Previous a Spotless por MPRIS (ande a la vista o escondido)."""
+    try: urllib.request.urlopen("http://127.0.0.1:8767/cmd?c=" + c, timeout=3).read()
+    except Exception as e: print("spotless cmd error", c, e, flush=True)
+
+def spotless_esconder():
+    """Saca Spotless de la vista (sigue sonando) y deja Deck 90 al frente."""
+    subprocess.run([SPOTLESS, "esconder"], capture_output=True, timeout=10)
+    _cache_vis[0] = 0.0
+    kiosk("np")

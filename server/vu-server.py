@@ -133,9 +133,26 @@ async def difundir():
                 clientes.discard(w)
 
 
+def _estado_spotless(vol):
+    """Spotless (puente MPRIS en 127.0.0.1:8767). None si no esta abierto o esta parado."""
+    try:
+        j = json.load(urllib.request.urlopen('http://127.0.0.1:8767/ahora', timeout=0.6))
+    except Exception:
+        return None
+    if not j.get('ok') or j.get('estado') not in ('Playing', 'Paused'):
+        return None
+    return {'titulo': j.get('titulo') or '', 'artista': j.get('artista') or '', 'album': j.get('album') or '',
+            'seek': j.get('pos_ms') or 0, 'dur': round((j.get('largo_ms') or 0) / 1000),
+            'estado': 'play' if j.get('estado') == 'Playing' else 'pause',
+            'calidad': 'OGG 320 kbps', 'servicio': 'spotless', 'vol': vol}
+
+
 def _estado_volumio():
     try:
         st = json.load(urllib.request.urlopen('http://127.0.0.1:3000/api/v1/getState', timeout=2))
+        if st.get('status') != 'play':
+            sp = _estado_spotless(st.get('volume'))
+            if sp: return sp
         art = st.get('artist') or ''
         if st.get('service') == 'webradio' and re.fullmatch(r'[A-Za-z0-9]{8,}', art) and re.search(r'\d', art) and re.search(r'[A-Za-z]', art):
             host = re.sub(r'^[a-z]+://', '', st.get('uri') or '', flags=re.I).split('/')[0].split(':')[0].split('.')

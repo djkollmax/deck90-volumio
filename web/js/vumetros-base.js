@@ -1224,6 +1224,7 @@
   function cuadro(t) {
     requestAnimationFrame(cuadro);
     if (!activo) return;
+    if (window.__deck90Tapado) return;          // Deck 90 tapado por Spotless: no dibujar
     var dt = Math.min(0.1, (t - tPrev) / 1000 || 0.016); tPrev = t;
     var mv = VUS[cfg.vu] || VU_AZUL, sk = ESP[cfg.espectro] || ESP.fl;
     ['l', 'r'].forEach(function (c) {

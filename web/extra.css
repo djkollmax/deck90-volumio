@@ -105,3 +105,7 @@ html.modo-rack #toast { max-width: 880px; }
 html.d-compacto #pop .qr img, html.d-mini #pop .qr img { width: 150px; height: 150px; }
 /* deslizador de volumen (táctil) */
 #pop .deslizador { width: 100%; margin-top: 16px; accent-color: var(--ac); height: 34px; }
+#pop .op .nota { color: #7c818a; font-size: 14px; margin-left: 12px; align-self: center; }
+
+#pop .op.tclave input { width: 190px; padding: 8px 10px; border-radius: 8px; border: 1px solid #3a3a42; background: #15151a; color: #eee; font-size: 15px; margin-right: 8px; }
+#pop .op.tclave span small { display: block; font-size: 12px; color: #7c818a; }

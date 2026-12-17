@@ -436,7 +436,31 @@ def khz(v):
         return ''
 
 
+def spotless_ahora():
+    """Lo que suena en Spotless (puente MPRIS dentro del Debian arm64). {'ok': False} si no esta abierto."""
+    try:
+        with urllib.request.urlopen('http://127.0.0.1:8767/ahora', timeout=0.8) as r:
+            return json.loads(r.read().decode())
+    except Exception:
+        return {'ok': False}
+
+
+def spotless_cmd(c):
+    from urllib.parse import quote
+    try:
+        with urllib.request.urlopen('http://127.0.0.1:8767/cmd?c=' + quote(c), timeout=3) as r:
+            return json.loads(r.read().decode())
+    except Exception as e:
+        return {'ok': False, 'error': str(e)[:80]}
+
+
 def calidad():
+    sp = spotless_ahora()
+    if sp.get('ok') and sp.get('estado') in ('Playing', 'Paused'):
+        return {'fuente': 'Spotless', 'codec': 'OGG Vorbis', 'sr': '44.1 kHz', 'bits': '', 'kbps': 320,
+                'nota': 'Spotify por Spotless (reproductor de Nico)', 'nivel': 'comp', 'corto': 'OGG 320 kbps',
+                'salida': salida_dac(), 'proceso': ['Spotless: sin el EQ de Volumio'], 'servicio': 'spotless',
+                'dac': (leer_json(PANELCONF, {}) or {}).get('dac_nombre') or dac_activo()[1]}
     st = api('getState') or {}
     srv = st.get('service') or ''
     tt = (st.get('trackType') or '').lower()
@@ -880,6 +904,105 @@ def _shairport_trabado():
         return False
 
 
+def volumio_play_de_nuevo():
+    """Play a Volumio despues de cerrar Spotless. Lo que es en vivo (radio) se reengancha con stop + play."""
+    st = api('getState') or {}
+    if st.get('status') == 'play':
+        return
+    if not st.get('duration') or str(st.get('uri') or '').startswith(('http://', 'https://')):
+        api('commands/?cmd=stop'); time.sleep(0.8)
+    api('commands/?cmd=play')
+
+
+VNC_DIR = '/home/volumio/.vnc'
+VNC_PASS, VNC_SHA = VNC_DIR + '/passwd', VNC_DIR + '/clave.sha'
+
+
+def _sha(sal, clave):
+    import hashlib
+    return hashlib.sha256((sal + clave).encode()).hexdigest()
+
+
+def tele_clave_tiene():
+    return os.path.exists(VNC_PASS) and os.path.exists(VNC_SHA)
+
+
+def tele_clave(actual, nueva):
+    """Pone, cambia o quita la clave de la tele remota. Devuelve {'ok', 'tiene', 'error'?}."""
+    import secrets, hmac
+    if tele_clave_tiene():
+        try: sal, h = open(VNC_SHA).read().split(':', 1)
+        except Exception: sal, h = '', ''
+        if not hmac.compare_digest(_sha(sal, actual or ''), h.strip()):
+            return {'ok': False, 'tiene': True, 'error': 'La clave actual no es correcta'}
+    if nueva:
+        if not (4 <= len(nueva) <= 8):
+            return {'ok': False, 'tiene': tele_clave_tiene(), 'error': 'La clave tiene que tener de 4 a 8 caracteres (asi es VNC)'}
+        os.makedirs(VNC_DIR, exist_ok=True)
+        r = subprocess.run(['x11vnc', '-storepasswd', nueva, VNC_PASS], capture_output=True, timeout=10)
+        if r.returncode != 0 or not os.path.exists(VNC_PASS):
+            return {'ok': False, 'tiene': tele_clave_tiene(), 'error': 'No se pudo guardar la clave'}
+        sal = secrets.token_hex(8)
+        with open(VNC_SHA, 'w') as f: f.write(sal + ':' + _sha(sal, nueva))
+        for x in (VNC_PASS, VNC_SHA): os.chmod(x, 0o600)
+        pant_registrar('tele remota: clave puesta/cambiada')
+    else:
+        for x in (VNC_PASS, VNC_SHA):
+            try: os.remove(x)
+            except OSError: pass
+        pant_registrar('tele remota: clave quitada')
+    # reinicia la tele remota (la unidad tele-remota se relanza sola)
+    subprocess.run(['pkill', '-u', 'volumio', '-x', 'x11vnc'], capture_output=True)
+    subprocess.run(['pkill', '-u', 'volumio', '-f', '^/usr/bin/python3 /usr/bin/websockify'], capture_output=True)
+    subprocess.run(['pkill', '-u', 'volumio', '-f', '^websockify'], capture_output=True)
+    return {'ok': True, 'tiene': tele_clave_tiene()}
+
+
+def guardian_spotless():
+    """Spotless y Volumio comparten el DAC: si Volumio arranca a tocar (radio, Spotify Connect, AirPlay, el
+    celular...) con Spotless abierto, Spotless se cierra y se le vuelve a dar play a Volumio."""
+    while True:
+        time.sleep(1.5)
+        try:
+            if subprocess.run(['pgrep', '-f', '^/opt/Spotless/spotless'], capture_output=True).returncode != 0:
+                continue
+            st = api('getState') or {}
+            if st.get('status') != 'play':
+                continue
+            pant_registrar('Volumio empezo a tocar (%s) con Spotless abierto -> cierro Spotless' % (st.get('service') or '?'))
+            subprocess.run(['sudo', '-n', SPOTLESS, 'cerrar'], capture_output=True, timeout=20)
+            time.sleep(1.5)
+            volumio_play_de_nuevo()
+        except Exception as e:
+            pant_registrar('guardian_spotless: %s' % e)
+            time.sleep(5)
+
+
+PEDIDO_PLAY = re.compile(r'Client requests Volumio (play|toggle|next|previous|prev)\b|CoreCommandRouter::volumioReplaceandPlay|CoreCommandRouter::volumioPlay\b|playItemsList|addPlay')
+
+
+def vigia_pedidos_volumio():
+    """Pedidos de reproducir a Volumio con Spotless abierto -> cierra Spotless y vuelve a dar play."""
+    while True:
+        try:
+            pr = subprocess.Popen(['sudo', '-n', 'journalctl', '-u', 'volumio', '-f', '-n', '0', '-o', 'cat'],
+                                  stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1)
+            ultimo = 0.0
+            for linea in pr.stdout:
+                if not PEDIDO_PLAY.search(linea) or time.time() - ultimo < 4:
+                    continue
+                if subprocess.run(['pgrep', '-f', '^/opt/Spotless/spotless'], capture_output=True).returncode != 0:
+                    continue
+                ultimo = time.time()
+                pant_registrar('pedido de reproducir a Volumio con Spotless abierto -> cierro Spotless (%s)' % linea.strip()[:60])
+                subprocess.run(['sudo', '-n', SPOTLESS, 'cerrar'], capture_output=True, timeout=20)
+                time.sleep(1.2)
+                volumio_play_de_nuevo()
+        except Exception as e:
+            pant_registrar('vigia_pedidos_volumio: %s' % e)
+        time.sleep(5)
+
+
 def guardian_airplay():
     trabado, ptr_ant, ultimo = 0, None, 0.0
     while True:
@@ -905,7 +1028,7 @@ def guardian_airplay():
 
 # --- seguridad ---
 import ipaddress
-CAMBIAN = ('/set', '/dormir', '/fav', '/pantalla-modo', '/registro', '/kiosco')
+CAMBIAN = ('/set', '/dormir', '/fav', '/pantalla-modo', '/registro', '/kiosco', '/spotless', '/spotless-cmd')
 
 
 def red_local(ip):
@@ -922,6 +1045,11 @@ def mismo_sitio(handler):
     """True si el pedido no viene de otra página web (sin Referer/Origin, o de esta misma)."""
     from urllib.parse import urlparse as _up
     propios = {(handler.headers.get('Host') or '').lower(), 'localhost:8766', '127.0.0.1:8766', 'localhost:4004', '127.0.0.1:4004'}
+    # la interfaz de Volumio de este mismo equipo (biblioteca: mosaico Spotless)
+    equipo = (handler.headers.get('Host') or '').lower().split(':')[0]
+    for n in {equipo, 'localhost', '127.0.0.1', 'volumio.local', socket.gethostname().lower() + '.local'}:
+        if n:
+            propios |= {n, n + ':3000', n + ':80'}
     for h in ('Origin', 'Referer'):
         v = handler.headers.get(h)
         if v and v != 'null':
@@ -956,6 +1084,21 @@ def kiosco(accion):
     return {'tele': 'prendida' if activo else 'apagada', 'url': url_remota()}
 
 
+SPOTLESS = '/usr/local/lib/volumio-ctl/spotless.sh'
+
+
+def spotless(accion):
+    instalado = os.path.exists('/data/spotless/root/opt/Spotless/spotless') and os.path.exists(SPOTLESS)
+    if instalado and accion in ('abrir', 'cerrar', 'esconder'):
+        subprocess.run(['sudo', '-n', SPOTLESS, accion], timeout=30,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        pant_registrar('Spotless: ' + accion)
+    abierto = instalado and subprocess.run(['sudo', '-n', SPOTLESS, 'estado'], capture_output=True,
+                                           text=True, timeout=10).stdout.strip() == 'abierto'
+    visible = abierto and subprocess.run(['sudo', '-n', SPOTLESS, 'visible'], capture_output=True,
+                                         text=True, timeout=10).stdout.strip() == 'si'
+    return {'instalado': instalado, 'abierto': abierto, 'visible': visible}
+
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
 
@@ -965,6 +1108,8 @@ class H(BaseHTTPRequestHandler):
         self.send_header('Content-Type', 'application/json')
         if (self.headers.get('Origin') or '') in ('http://localhost:4004', 'http://127.0.0.1:4004'):   # Now Playing (respaldo)
             self.send_header('Access-Control-Allow-Origin', self.headers.get('Origin'))
+        elif urlparse(self.path).path == '/spotless-ahora':      # solo lectura: tema de Spotless para el Panel de la PC
+            self.send_header('Access-Control-Allow-Origin', '*')
         self.send_header('Cache-Control', 'no-store')
         self.send_header('Content-Length', str(len(b)))
         self.end_headers(); self.wfile.write(b)
@@ -1052,6 +1197,14 @@ class H(BaseHTTPRequestHandler):
             return self.enviar(qr_pantalla(), 'image/svg+xml', 'no-cache')
         if u.path == '/kiosco':
             return self.responder(kiosco(q.get('accion', [''])[0]))
+        if u.path == '/tele-clave':
+            return self.responder({'tiene': tele_clave_tiene()})
+        if u.path == '/spotless-ahora':
+            return self.responder(spotless_ahora())
+        if u.path == '/spotless-cmd':
+            return self.responder(spotless_cmd(q.get('c', [''])[0]))
+        if u.path == '/spotless':
+            return self.responder(spotless(q.get('accion', [''])[0]))
         if u.path == '/version':
             return self.responder({'version': pant_version()})
         if u.path == '/captura':
@@ -1070,6 +1223,12 @@ class H(BaseHTTPRequestHandler):
         u = urlparse(self.path)
         if not red_local(self.client_address[0]) or not mismo_sitio(self):
             return self.prohibido()
+        if u.path == '/tele-clave':
+            try: n = min(int(self.headers.get('Content-Length') or 0), 2000)
+            except ValueError: n = 0
+            try: d = json.loads(self.rfile.read(n).decode('utf-8') or '{}')
+            except Exception: d = {}
+            return self.responder(tele_clave(str(d.get('actual') or ''), str(d.get('nueva') or '')))
         if u.path == '/registro':
             try: n = min(int(self.headers.get('Content-Length') or 0), 8000)
             except ValueError: n = 0
@@ -1083,4 +1242,6 @@ threading.Thread(target=monitor_hilo, daemon=True).start()
 threading.Thread(target=rescate_hilo, daemon=True).start()
 threading.Thread(target=vigilante, daemon=True).start()
 threading.Thread(target=guardian_airplay, daemon=True).start()
+threading.Thread(target=guardian_spotless, daemon=True).start()
+threading.Thread(target=vigia_pedidos_volumio, daemon=True).start()
 ThreadingHTTPServer(('0.0.0.0', 8766), H).serve_forever()

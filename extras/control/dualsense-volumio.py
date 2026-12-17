@@ -14,11 +14,12 @@ import volumio_ctl as V
 EV = struct.Struct("llHHi")
 REPETIR = 0.18
 K_ESC, K_ENTER, K_LEFT, K_RIGHT, K_UP, K_DOWN = 1, 28, 105, 106, 103, 108
+K_SPACE, K_Z, K_B = 57, 44, 48   # Spotless
 
 def crear_teclado():
     fd = os.open("/dev/uinput", os.O_WRONLY | os.O_NONBLOCK)
     fcntl.ioctl(fd, 0x40045564, 1)
-    for k in (K_ESC, K_ENTER, K_LEFT, K_RIGHT, K_UP, K_DOWN):
+    for k in (K_ESC, K_ENTER, K_LEFT, K_RIGHT, K_UP, K_DOWN, K_SPACE, K_Z, K_B):
         fcntl.ioctl(fd, 0x40045565, k)
     fcntl.ioctl(fd, 0x405c5503, struct.pack("HHHH80sI", 3, 0x1209, 0x5005, 1, b"DualSense-Volumio", 0))
     fcntl.ioctl(fd, 0x5501)
@@ -40,6 +41,31 @@ def atras():
 
 def home():
     V.tocar(); V.kiosk("alternar")
+
+# Con Spotless abierto en la tele: X aceptar, Circulo = cerrar y Biblioteca, Triangulo play/pausa,
+# L1/R1 tema anterior/siguiente, PS = esconderlo (sigue sonando y se ve en Deck 90). El resto (cruceta, volumen, silencio) igual.
+BOTON_SPOTLESS = {
+    304: lambda: pulsar(K_ENTER),
+    305: lambda: V.spotless_salir("lib"),
+    307: lambda: V.spotless_cmd("PlayPause"),
+    310: lambda: V.spotless_cmd("Previous"),
+    311: lambda: V.spotless_cmd("Next"),
+    316: V.spotless_esconder,
+    308: lambda: None,
+}
+
+# Spotless escondido (sonando, se ve Deck 90): Triangulo / L1 / R1 siguen manejando Spotless.
+SPOT_SIEMPRE = {
+    307: lambda: V.spotless_cmd("PlayPause"),
+    310: lambda: V.spotless_cmd("Previous"),
+    311: lambda: V.spotless_cmd("Next"),
+}
+
+def boton(code):
+    if V.spotless_visible(): f = BOTON_SPOTLESS.get(code, BOTON[code])
+    elif code in SPOT_SIEMPRE and V.spotless_abierto(): f = SPOT_SIEMPRE[code]
+    else: f = BOTON[code]
+    f()
 
 BOTON = {
     304: lambda: navegar(K_ENTER),       # X
@@ -87,7 +113,7 @@ def main():
                             V.api("volume&volume=" + ("plus" if vol > 0 else "minus")); prox = ahora + 0.45
                     elif typ == 1 and val == 1 and code in BOTON:
                         print("boton", code, flush=True)
-                        BOTON[code]()
+                        boton(code)
                     elif typ == 3 and code in (16, 17):          # cruceta
                         if val == 0:
                             hdir = None

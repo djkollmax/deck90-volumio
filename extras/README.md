@@ -14,3 +14,10 @@ Instalar: copiar los dos `.py` de control a `/usr/local/bin/`, `volumio_ctl.py` 
 ## airplay/ — AirPlay sin silencios
 - `airplay-antes.sh`: se engancha en `run_this_before_play_begins` de shairport-sync para esperar a que el DAC quede libre.
 - En la plantilla `/volumio/app/plugins/music_service/airplay_emulation/shairport-sync.conf.tmpl` conviene poner `output_device = "postMultiRoom";` (sin el conmutador multiroom, que se traba con las llamadas) y `log_verbosity = 1;` (para el vigilante de AirPlay que trae panel-api).
+
+## tele-remota/ — ver y manejar la tele desde la PC
+- `tele-remota.sh`: x11vnc (solo en la Pi, puerto 5900) + websockify/noVNC en el puerto 6080 para la red de la casa.
+  Abrir `http://<ip-de-la-pi>:6080/vnc.html?autoconnect=1&resize=scale` desde la PC: mouse y teclado van a la tele.
+- Clave: Deck 90 → Ajustes → Sistema → Tele remota (de 4 a 8 caracteres, la escribe el usuario). Sin clave, cualquiera en el WiFi puede manejarla.
+- Instalar: `sudo apt-get install x11vnc novnc python3-websockify`, copiar `tele-remota.sh` a `/usr/local/lib/volumio-ctl/`,
+  `volumio-tele-remota.service` a `/etc/systemd/system/` y `sudo systemctl enable --now volumio-tele-remota`.
