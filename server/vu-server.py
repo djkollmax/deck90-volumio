@@ -52,6 +52,19 @@ def abrir(ruta):
     return os.open(ruta, os.O_RDWR | os.O_NONBLOCK)
 
 
+def rellenar(v):
+    """Bandas que peppyalsa deja muertas (en 0 con vecinas encendidas): promedio de las vecinas."""
+    for i in range(1, len(v) - 1):
+        if v[i] == 0:
+            a = v[i - 1]
+            j = i + 1
+            while j < len(v) - 1 and v[j] == 0 and j - i < 3: j += 1
+            b = v[j]
+            if a > 0 and b > 0:
+                v[i] = (a + b) // 2
+    return v
+
+
 def leer(fd, ruta):
     try:
         datos = os.read(fd, 65536)
@@ -70,7 +83,7 @@ def leer(fd, ruta):
         tam = nb * 4
         n = len(buf) // tam
         if n:
-            estado['s'] = list(struct.unpack_from('<%dI' % nb, buf, (n - 1) * tam))
+            estado['s'] = rellenar(list(struct.unpack_from('<%dI' % nb, buf, (n - 1) * tam)))
             estado['t'] = time.monotonic()
         restos[ruta] = buf[n * tam:]
 

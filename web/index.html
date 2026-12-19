@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="estilo.css">
 <link rel="stylesheet" href="toast.css">
 <link rel="stylesheet" href="extra.css">
+<link rel="stylesheet" href="reposo.css">
 <link rel="stylesheet" href="layouts.css">
 </head>
 <body>
@@ -58,13 +59,14 @@
   <button class="sec col" id="p-mon" data-p="monitor"><div class="temp" id="p-temp2">--°</div><div class="mini" id="p-cpu">CPU --</div></button>
   <div class="sep" id="p-monsep"></div>
   <button class="sec col" data-p="sistema"><div class="big" id="p-hora">--:--</div><div class="small" id="p-fecha"></div></button>
+  <button class="sec gear" data-p="accesos" title="Accesos directos (A)"><svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.5l-5.9 3.1 1.2-6.5L2.5 9.5l6.6-.9z"/></svg></button>
   <button class="sec gear" data-p="ajustes" title="Ajustes"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1l.4 2.6h4l.4-2.6c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5zM13 15.5A3.5 3.5 0 1 1 13 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button>
 </nav>
 <div id="pop"></div>
 <div id="franja-foco" tabindex="0"></div>
 <div id="osd"></div>
 <div id="toast"></div>
-<div id="reposo"><div id="r-centro"><div id="r-hora"></div><div id="r-fecha"></div><div id="r-clima"></div></div><div id="r-pausa"></div><div id="r-marca"></div></div>
+<div id="reposo"><div id="r-cielo"><div id="r-nubes"></div></div><canvas id="r-lienzo" width="960" height="540"></canvas><div id="r-rayo"></div><div id="r-cont"></div><div id="r-pausa"></div><div id="r-marca"></div><div id="r-estilo"></div></div>
 <div id="cola"><div class="c-cab"><h2>Cola de reproducción</h2><button id="c-cerrar" title="Cerrar">✕</button></div><div id="c-lista"></div><div id="c-pie"></div></div>
 
 <script type="module" src="js/principal.js"></script>

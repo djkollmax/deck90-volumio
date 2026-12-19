@@ -74,8 +74,18 @@ function despertar() {
   quieto = setTimeout(() => { if (!abierta && !adelantar) raiz.classList.add('sin-foco'); }, 10000);
 }
 
+const enCampo = (el) => !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
 function tecla(e) {
+  if (!e.key) return;                            // eventos sin tecla (autocompletar del navegador)
   const k = e.key;
+  if (enCampo(e.target)) {                       // escribiendo: las teclas son del campo
+    if (k === 'Enter') {                         // Enter = el boton de la misma fila
+      e.preventDefault();
+      const b = e.target.closest('.op, .fila') && e.target.closest('.op, .fila').querySelector('button');
+      if (b) b.click();
+    } else if (k === 'Escape') { e.preventDefault(); e.target.blur(); }
+    return;
+  }
   const dormido = raiz.classList.contains('sin-foco');
   despertar();
   // --- atajos que funcionan siempre ---
@@ -86,6 +96,7 @@ function tecla(e) {
   if (k === 'l' || k === 'L') { e.preventDefault(); setPref('letra', pr.letra === 'no' ? 'si' : 'no'); aviso(pr.letra === 'no' ? 'Letra oculta' : 'Letra visible', '', 1800, 'musica'); return; }
   if (k === 'v' || k === 'V') { e.preventDefault(); setPref('franja', pr.franja ? 'no' : 'si'); aviso(pr.franja ? 'Vúmetros visibles' : 'Vúmetros ocultos', '', 1800, 'vumetro'); return; }
   if (k === 'm' || k === 'M' || k === 'ContextMenu') { e.preventDefault(); abrir('ajustes'); return; }
+  if (k === 'a' || k === 'A') { e.preventDefault(); abrir('accesos'); return; }
   // --- volver ---
   if (k === 'Escape' || k === 'Backspace' || k === 'BrowserBack') {
     e.preventDefault();

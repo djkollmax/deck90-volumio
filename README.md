@@ -4,7 +4,7 @@
 Reemplaza la pantalla de Volumio en la tele por una más linda y liviana, con vúmetros y espectro en vivo,
 letra karaoke, clima, calidad real hasta el DAC y un modo "rack" que parece un equipo de música.
 
-> ⚠️ **Versión ALFA (0.4).** Probada solo en el equipo del autor: Raspberry Pi 5 + Volumio 4.262 + tele por HDMI.
+> ⚠️ **Versión ALFA (0.5).** Probada solo en el equipo del autor: Raspberry Pi 5 + Volumio 4.264 + tele por HDMI.
 > Puede tener errores. Antes de instalar, hacé un respaldo de tu Volumio.
 
 *English version: [README.en.md](README.en.md)*
@@ -14,7 +14,8 @@ letra karaoke, clima, calidad real hasta el DAC y un modo "rack" que parece un e
 ## Qué trae
 
 - **Tele remota** (extra): ver y manejar la tele desde el navegador de la PC, con clave opcional.
-- **En la tablet o el celular**: escaneás el QR de Ajustes → Sistema y lo manejás con el dedo, como un estéreo chiquito; hasta podés apagar la pantalla de la tele.
+- **CD** con la lectora USB y el complemento de CD de Volumio: fuente y calidad en el panel.
+- **En la tablet o el celular**: escaneás el QR de Ajustes → Sistema y lo manejás con el dedo, como un estéreo chiquito; hasta podés apagar la pantalla de la tele. Cada aparato puede tener su propio diseño (por ejemplo, Rack en la tablet y Clásico en la tele).
 - **Se adapta a la pantalla**: tele 16:9, barras tipo frente de equipo (1280×400, 1920×480), táctiles de 7" y mini de 3,5", cada una con su propio diseño.
 - **Pantalla Reproduciendo** a 1920×1080 (se escala sola a otras resoluciones): tapa grande, fondo desenfocado, título, artista, álbum, barra de tiempo y "tema siguiente".
 - **Vúmetros y espectro en vivo** (8 vúmetros: agujas azul / noche / crema / Deck 90, LED, y tres cassetteras animadas; 3 espectros) con **shuffle** automático y fundido suave entre modelos.
@@ -24,7 +25,8 @@ letra karaoke, clima, calidad real hasta el DAC y un modo "rack" que parece un e
 - **Radios**: tapa real del tema que suena (iTunes) o tarjeta con el logo de la emisora.
 - **Panel de arriba**: clima con pronóstico y **alerta de tiempo peligroso**, fuente con su logo y **calidad real hasta el DAC**, volumen, monitor del sistema (temperatura, CPU, **fps**), reloj y temporizador para dormir.
 - **Ajustes a pantalla completa** con secciones (Sonido, Vúmetros, Pantalla, Panel de arriba, Sistema).
-- **Reposo** con reloj grande y clima cuando no suena nada; **vista de la cola**.
+- **Reloj con clima** cuando no suena nada, en 4 estilos: **Cielo** animado con el tiempo real, **Flip**, **Hi-Fi** (display de 7 segmentos) y **Simple**; **vista de la cola**.
+- **Accesos directos** (★): radios favoritas con logo, favoritos y bibliotecas en mosaicos.
 - **Para todos los controles**: control remoto, joystick, teclado, mouse y pantalla táctil.
 - **Robusto**: si la pantalla no arranca vuelve sola a la anterior; se repone sola si Volumio reescribe la configuración del kiosco; vigilante de AirPlay.
 - **Mosaico "Deck 90"** en la Biblioteca de Volumio para volver a la pantalla con un toque.

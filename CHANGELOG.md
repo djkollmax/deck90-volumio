@@ -1,5 +1,18 @@
 # Cambios
 
+## 0.5.0-alpha — 19-dic-2026
+- **Reloj con clima nuevo, con 4 estilos** (cuando no suena nada, o a mano):
+  - **Cielo**: el cielo de afuera, animado según la hora (amanecer, día, atardecer, noche) y el tiempo real: nubes que pasan, lluvia, estrellas y luna, relámpagos con tormenta. Reloj de trazo fino, temperatura, datos del día y 5 días.
+  - **Flip**: reloj de tarjetas que giran cuando cambia el minuto.
+  - **Hi-Fi**: display de equipo de los 90, de 7 segmentos con el color de Deck 90, segundos y barra que avanza.
+  - **Simple**: el de siempre, más prolijo.
+  - Se eligen con las miniaturas del desplegable del reloj, en Ajustes → Pantalla → Estilo del reloj, o con ← → mientras se ve. Mientras está el reloj, los vúmetros descansan (menos CPU).
+- **Accesos directos** (★ en el panel o tecla A): radios favoritas con su logo, favoritos, listas de un reproductor externo (si hay) y bibliotecas de Volumio, en mosaicos. Lo que no tiene imagen se ve con su nombre sobre color.
+- **Diseño propio en cada aparato**: la tablet, el celular o la PC pueden usar *Compacto táctil*, *Grande clásico* o *Rack de equipo* sin cambiar la tele (Ajustes → Pantalla → En este aparato; queda guardado en ese navegador).
+- **CD**: con el complemento de CD de Volumio y una lectora USB, Deck 90 muestra la fuente "CD" con su ícono y la calidad (PCM 44.1/16, 1411 kbps).
+- **Radio**: se recupera sola después de un corte de internet (antes la tarjeta quedaba trabada).
+- Arreglos: el control remoto arranca arriba al abrir el desplegable del reloj; campos de texto usables con el control; no se cae con eventos de teclado sin tecla.
+
 ## 0.4.0-alpha — 16-dic-2026
 - **Tele remota (extra opcional):** ver y manejar la pantalla de la tele desde el navegador de la PC (noVNC), con mouse y teclado. Con clave opcional que se pone en Deck 90 → Ajustes → Sistema → Tele remota (la escribe el usuario; si se cambia, pide la actual). Ver `extras/tele-remota/`.
 - **Menos CPU cuando otra ventana tapa a Deck 90:** los vúmetros dejan de dibujarse mientras están tapados (en la Pi 5, el navegador pasa de ~95 % a ~3 %).

@@ -24,9 +24,9 @@ export const acciones = {
   playPausa() { if (spot) return spCmd('PlayPause'); cmd(st.status === 'play' ? (enVivo() ? 'stop' : 'pause') : 'play'); },
   anterior() { if (spot) return spCmd('Previous'); cmd('prev'); },
   siguiente() { if (spot) return spCmd('Next'); cmd('next'); },
-  aleatorio() { if (NO_SPOT()) return; cmd('setRandom', { value: !st.random }); },
+  aleatorio() { if (NO_SPOT()) return spCmd('Shuffle'); cmd('setRandom', { value: !st.random }); },
   repetir() {                                        // apagado → todo → un tema → apagado
-    if (NO_SPOT()) return;
+    if (NO_SPOT()) return spCmd('Loop');
     if (!st.repeat) cmd('setRepeat', { value: true, repeatSingle: false });
     else if (!st.repeatSingle) cmd('setRepeat', { value: true, repeatSingle: true });
     else cmd('setRepeat', { value: false, repeatSingle: false });
@@ -40,6 +40,7 @@ export const acciones = {
   irA(n) { if (enVivo() || NO_SPOT()) return; base = { seek: n, t: performance.now() }; cmd('seek', Math.round(n)); },
   volumen(v) { cmd('volume', v); },                  // número, '+' o '-'
   silencio() { cmd(st.mute ? 'unmute' : 'mute'); },
+  tocarItem(it) { cmd('replaceAndPlay', { service: it.service, uri: it.uri, title: it.titulo || it.title, albumart: it.albumart || '', type: it.type || (it.service === 'webradio' ? 'webradio' : 'song') }); },
   tocarCola(i) { if (NO_SPOT()) return; cmd('play', { value: i }); },
 };
 
@@ -64,7 +65,7 @@ async function mirarSpotless() {
   let j = null;
   try { j = await (await fetch('/spotless-ahora', { cache: 'no-store' })).json(); } catch (e) { j = null; }
   const activo = !!(j && j.ok && j.estado !== 'Stopped' && stVol.status !== 'play');
-  window.__deck90Tapado = !!(j && j.ok && j.visible);     // Spotless tapa Deck 90: no dibujar vumetros
+  window.__deck90Tapado = !!(j && (j.tapado || (j.ok && j.visible))) || !!window.__deck90Reposo;   // Spotless o un juego tapan Deck 90
   if (activo) {
     const ant = st, n = deSpotless(j);
     const cambio = !spot || ant.title !== n.title || ant.artist !== n.artist || ant.status !== n.status ||

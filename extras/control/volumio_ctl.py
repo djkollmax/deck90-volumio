@@ -92,7 +92,7 @@ def vigilar(ultimo=[0.0]):
     ahora = time.time()
     if ahora - ultimo[0] < 1.5: return
     ultimo[0] = ahora
-    if spotless_visible(): return
+    if spotless_visible() or juego_abierto(): return
     if not os.path.exists(OCULTO): return
     try: quieto = ahora - os.path.getmtime(MARCA)
     except OSError: quieto = INACTIVO + 1
@@ -172,3 +172,22 @@ def spotless_esconder():
     subprocess.run([SPOTLESS, "esconder"], capture_output=True, timeout=10)
     _cache_vis[0] = 0.0
     kiosk("np")
+
+
+# ---------- juegos dentro de Volumio (Montezuma) ----------
+JUEGO = "/usr/local/lib/volumio-ctl/montezuma.sh"
+_cache_j = [0.0, False]
+def juego_abierto():
+    """True si Montezuma esta abierto en la tele (cache de 1 s)."""
+    ahora = time.time()
+    if ahora - _cache_j[0] < 1.0:
+        return _cache_j[1]
+    r = subprocess.run(["pgrep", "-f", r"^\./montezuma( |$)"], capture_output=True).returncode == 0
+    _cache_j[0] = ahora; _cache_j[1] = r
+    return r
+
+def juego_salir(destino="lib"):
+    """Cierra el juego del todo y deja la tele en la biblioteca o en Deck 90."""
+    subprocess.run([JUEGO, "cerrar"], capture_output=True, timeout=20)
+    _cache_j[0] = 0.0
+    kiosk(destino)

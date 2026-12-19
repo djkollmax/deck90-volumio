@@ -31,7 +31,9 @@ OPC_PANEL = {'acento': ['ambar', 'cian', 'rojo', 'verde', 'azul', 'blanco'],
              'monitor': ['si', 'no'],
              'eqcurva': ['rock', 'bajos', 'voces', 'calido', 'plano'],
              'fps': ['si', 'no'], 'siguiente': ['si', 'no'], 'modo': ['clasico', 'rack'],
-             'diseno': ['auto', 'tv', 'barra', 'compacto', 'mini']}
+             'diseno': ['auto', 'tv', 'barra', 'compacto', 'mini'],
+             'reposo': ['1', '5', '10', 'no'],
+             'reposo_estilo': ['cielo', 'flip', 'hifi', 'simple']}
 # Curvas del EQ (caps Eq10: 31 63 125 250 500 1k 2k 4k 8k 16k; 67 = 0 dB, ~0,72 dB por punto).
 # Todas <= 67: solo recortan, nunca suben -> no saturan.
 CURVAS_EQ = {
@@ -42,7 +44,7 @@ CURVAS_EQ = {
     'plano':  [67] * 10,
 }
 DEF_PANEL = {'acento': 'ambar', 'reloj': '24', 'iconos': 'color', 'fondo': 'normal', 'tamano': 'normal',
-             'rotar': 'no', 'disposicion': 'horizontal', 'monitor': 'si', 'eqcurva': 'rock', 'fuente': 'logo', 'letra': 'si', 'fps': 'si', 'siguiente': 'si', 'modo': 'clasico', 'diseno': 'auto',
+             'rotar': 'no', 'disposicion': 'horizontal', 'monitor': 'si', 'eqcurva': 'rock', 'fuente': 'logo', 'letra': 'si', 'fps': 'si', 'siguiente': 'si', 'modo': 'clasico', 'diseno': 'auto', 'reposo': '1', 'reposo_estilo': 'cielo',
              'mezcla_vu': list(OPC_VU['vu']), 'mezcla_esp': list(OPC_VU['espectro'])}
 rot = {'ultimo': time.time()}
 
@@ -342,6 +344,7 @@ def emisora(uri):
     if not uri: return {}
     if uri in emisoras: return emisoras[uri]
     dato = {}
+    respondio = False
     for srv in ('de1', 'de2', 'fi1', 'at1'):
         try:
             req = urllib.request.Request('https://%s.api.radio-browser.info/json/stations/byurl?url=%s' % (srv, quote(uri, safe='')),
@@ -351,9 +354,12 @@ def emisora(uri):
                 e = l[0]
                 dato = {'nombre': e.get('name', '').strip(), 'logo': e.get('favicon', '').strip(),
                         'pais': e.get('country', ''), 'estilos': ', '.join(e.get('tags', '').split(',')[:3])}
+            respondio = True
             break
         except Exception:
             continue
+    if not respondio:
+        return {'error': 'red'}                     # sin internet: no se guarda, se reintenta despues
     emisoras[uri] = dato
     try:
         tmp = EMICACHE + '.tmp'; json.dump(emisoras, open(tmp, 'w')); os.replace(tmp, EMICACHE)
@@ -364,7 +370,8 @@ def emisora(uri):
 
 FUENTES = {'tidal': 'Tidal', 'soloist_connect': 'Spotify', 'spop': 'Spotify', 'webradio': 'Radio', 'radio_browser': 'Radio',
            'radio_paradise': 'Radio Paradise', '80s80s': '80s80s', 'jellyfin': 'Jellyfin', 'mpd': 'Biblioteca',
-           'ytmusic': 'YouTube Music', 'ytcr': 'YouTube', 'airplay_emulation': 'AirPlay', 'upnp': 'UPnP'}
+           'ytmusic': 'YouTube Music', 'ytcr': 'YouTube', 'airplay_emulation': 'AirPlay', 'upnp': 'UPnP',
+           'cd_controller': 'CD'}
 SPOTIFY_TIER = {'Lossless': ('FLAC', None, 'Sin pérdida'), 'Very High': ('OGG Vorbis', 320, 'Muy alta'),
                 'High': ('OGG Vorbis', 160, 'Alta'), 'Normal': ('OGG Vorbis', 96, 'Normal'), 'Low': ('OGG Vorbis', 24, 'Baja')}
 
@@ -445,6 +452,122 @@ def spotless_ahora():
         return {'ok': False}
 
 
+JUEGO = '/usr/local/lib/volumio-ctl/montezuma.sh'
+
+
+def juego_abierto():
+    return subprocess.run(['pgrep', '-f', r'^\./montezuma( |$)'], capture_output=True).returncode == 0
+
+
+def juego(accion):
+    instalado = os.path.exists('/data/spotless/root/opt/Montezuma/montezuma') and os.path.exists(JUEGO)
+    if instalado and accion in ('abrir', 'cerrar'):
+        subprocess.run(['sudo', '-n', JUEGO, accion], timeout=30, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        pant_registrar('Montezuma: ' + accion)
+    return {'instalado': instalado, 'abierto': instalado and juego_abierto()}
+
+
+SPL_LISTAS = '/data/spotless/root/home/volumio/.config/spotless/playlists.json'
+BIBLIO_FUERA = {'artists://', 'albums://', 'genres://'}
+
+
+def accesos():
+    """Todo lo que muestra la pantalla de Accesos directos de Deck 90."""
+    r = {'radios': [], 'favoritos': [], 'spotless': [], 'bibliotecas': []}
+    vistos = set()
+    j = api('browse?uri=radio/favourites') or {}
+    for l in (j.get('navigation') or {}).get('lists', []):
+        for i in l.get('items', []):
+            u = i.get('uri') or ''
+            if not u or u in vistos: continue
+            t = i.get('title') or ''
+            if ' - ' in t and any(x.get('uri') == u and ' - ' not in (x.get('title') or '') for x in l.get('items', [])):
+                continue                                   # "Artista - Tema" guardado al vuelo: queda la emisora
+            vistos.add(u)
+            logo = (emisoras.get(u) or {}).get('logo') or ''
+            r['radios'].append({'titulo': t, 'uri': u, 'service': i.get('service') or 'webradio',
+                                'albumart': i.get('albumart') or '', 'logo': logo})
+    faltan = [x['uri'] for x in r['radios'] if not x['logo'] and not (emisoras.get(x['uri']) or {}).get('porNombre')]
+    if faltan:                                             # logos: se buscan de fondo, aparecen la proxima vez
+        nombres = {x['uri']: x['titulo'] for x in r['radios']}
+        def buscar_logos(us):
+            from urllib.parse import quote
+            for u in us:
+                try:
+                    d = emisora(u)
+                    if d.get('error') or d.get('logo'): continue
+                    nom = re.sub(r'\s*\(.*?\)', '', nombres.get(u, '')).strip()
+                    if not nom: continue
+                    req = urllib.request.Request('https://de1.api.radio-browser.info/json/stations/byname/%s?limit=5&order=votes&reverse=true&hidebroken=true' % quote(nom),
+                                                 headers={'User-Agent': 'Deck90/0.1 (Volumio)'})
+                    l = [e for e in json.load(urllib.request.urlopen(req, timeout=5)) if (e.get('favicon') or '').startswith('http')]
+                    if l:
+                        d = dict(d); d['logo'] = l[0]['favicon'].strip(); emisoras[u] = d
+                    else:
+                        d = dict(d); d['porNombre'] = 1; emisoras[u] = d
+                    tmp = EMICACHE + '.tmp'; json.dump(emisoras, open(tmp, 'w')); os.replace(tmp, EMICACHE)
+                except Exception:
+                    pass
+        threading.Thread(target=buscar_logos, args=(faltan[:30],), daemon=True).start()
+    j = api('browse?uri=favourites') or {}
+    for l in (j.get('navigation') or {}).get('lists', []):
+        for i in l.get('items', []):
+            if i.get('service') in ('spop',): continue        # complemento quitado
+            r['favoritos'].append({'titulo': i.get('title') or '', 'artista': i.get('artist') or '', 'uri': i.get('uri') or '',
+                                   'service': i.get('service') or 'mpd', 'type': i.get('type') or 'song', 'albumart': i.get('albumart') or ''})
+    if os.path.exists(SPL_LISTAS) and os.path.exists('/data/spotless/root/opt/Spotless/spotless'):
+        try:
+            for n, pl in enumerate(json.load(open(SPL_LISTAS)).get('playlists', [])):
+                temas = len(pl.get('entries') or [])
+                if temas: r['spotless'].append({'i': n, 'nombre': pl.get('name') or 'Lista', 'temas': temas})
+        except Exception:
+            pass
+    j = api('browse') or {}
+    for i in (j.get('navigation') or {}).get('lists', []):
+        u = i.get('uri') or ''
+        if u in BIBLIO_FUERA: continue
+        r['bibliotecas'].append({'nombre': i.get('name') or '', 'uri': u, 'icono': i.get('albumart') or ''})
+    return r
+
+
+def spotless_lista(n):
+    """Toca la lista n de Spotless (n = lugar en playlists.json) sin mostrar Spotless: Deck 90 queda al frente.
+    Spotless retoma esa lista donde habia quedado (su 'playing' + el cursor de la lista). Si ya estaba abierto
+    con otra lista se cierra y vuelve a arrancar en el fondo: sin mostrarlo no acepta teclas."""
+    def esperar(cond, seg):
+        fin = time.time() + seg
+        while time.time() < fin:
+            a = spotless_ahora()
+            if cond(a): return a
+            time.sleep(0.5)
+        return spotless_ahora()
+
+    def hacer():
+        try:
+            d = leer_json(SPL_LISTAS, {})
+            pid = d['playlists'][n]['id']
+            nombre = d['playlists'][n].get('name', '')
+        except Exception:
+            pant_registrar('spotless_lista: no hay lista %s' % n); return
+        abierto = subprocess.run(['pgrep', '-f', '^/opt/Spotless/spotless'], capture_output=True).returncode == 0
+        if abierto and d.get('playing') == pid:            # ya es la lista de ahora: solo que suene
+            spotless_cmd('Play'); pant_registrar('Spotless: sigue la lista %s' % nombre); return
+        if abierto:
+            subprocess.run(['sudo', '-n', SPOTLESS, 'cerrar'], capture_output=True, timeout=20)
+        r = subprocess.run(['sudo', '-n', SPOTLESS, 'lista', str(pid)], capture_output=True, text=True, timeout=20)
+        if r.returncode != 0:
+            pant_registrar('spotless_lista: ' + (r.stdout + r.stderr).strip()[:120]); return
+        subprocess.run(['sudo', '-n', SPOTLESS, 'fondo'], capture_output=True, timeout=40)
+        esperar(lambda a: a.get('ok'), 20)                   # puente MPRIS listo
+        spotless_cmd('Play')                               # Spotify tarda en conectar: el Play queda pedido
+        a = esperar(lambda a: a.get('estado') == 'Playing' and a.get('titulo'), 30)
+        if a.get('estado') != 'Playing':
+            spotless_cmd('Play')
+        pant_registrar('Spotless: lista %s (%s)' % (nombre, a.get('estado')))
+    threading.Thread(target=hacer, daemon=True).start()
+    return {'ok': True}
+
+
 def spotless_cmd(c):
     from urllib.parse import quote
     try:
@@ -492,7 +615,9 @@ def calidad():
             try: kbps = int(mp['bitrate'])
             except ValueError: pass
         ext = re.search(r'\.(flac|mp3|aac|m4a|ogg|opus|wav|dsf|dff|alac|aiff?)(\?|$)', uri)
-        if srv == 'tidal' or tt in ('flac', 'tidal'): codec = 'FLAC'
+        if srv == 'cd_controller' or uri.startswith(('cdda:', 'cdaudio')):   # CD de audio: PCM sin comprimir
+            codec, sr, bits, kbps, nota = 'WAV', sr or '44.1', bits or '16', kbps or 1411, 'CD de audio (PCM)'
+        elif srv == 'tidal' or tt in ('flac', 'tidal'): codec = 'FLAC'
         elif ext: codec = {'m4a': 'AAC', 'aif': 'AIFF', 'aiff': 'AIFF', 'dsf': 'DSD', 'dff': 'DSD'}.get(ext.group(1), ext.group(1).upper())
         elif tt in ('mp3', 'aac', 'ogg', 'opus', 'wav', 'alac', 'dsd'): codec = tt.upper()
         elif srv == 'airplay_emulation': codec = 'ALAC'
@@ -506,7 +631,7 @@ def calidad():
     except ValueError: hires = False
     nivel = 'hires' if hires else ('cd' if perdida else 'comp')
     if perdida:
-        corto = '%s %s/%s' % ('FLAC' if codec == 'FLAC' else codec, sr or '?', bits or '?')
+        corto = '%s %s/%s' % ('CD' if srv == 'cd_controller' else 'FLAC' if codec == 'FLAC' else codec, sr or '?', bits or '?')
     else:
         corto = '%s %s' % (codec.split('/')[0].replace('OGG Vorbis', 'OGG') or 'Audio', ('%d kbps' % kbps) if kbps else '')
     sal = salida_dac()
@@ -575,7 +700,7 @@ def buscar_tapa(q):
             dato = {'url': mejor['artworkUrl100'].replace('100x100bb', '600x600bb'),
                     'album': mejor.get('collectionName', ''), 'artista': mejor.get('artistName', '')}
     except Exception:
-        return {}                                   # error de red: no se guarda, se reintenta despues
+        return {'error': 'red'}                     # error de red: no se guarda, se reintenta despues
     tapas[clave] = dato
     if len(tapas) > 3000:
         for k in list(tapas)[:1000]: tapas.pop(k, None)
@@ -951,10 +1076,8 @@ def tele_clave(actual, nueva):
             try: os.remove(x)
             except OSError: pass
         pant_registrar('tele remota: clave quitada')
-    # reinicia la tele remota (la unidad tele-remota se relanza sola)
-    subprocess.run(['pkill', '-u', 'volumio', '-x', 'x11vnc'], capture_output=True)
-    subprocess.run(['pkill', '-u', 'volumio', '-f', '^/usr/bin/python3 /usr/bin/websockify'], capture_output=True)
-    subprocess.run(['pkill', '-u', 'volumio', '-f', '^websockify'], capture_output=True)
+    # reinicia la tele remota del todo para que tome la clave
+    subprocess.run(['sudo', '-n', '/usr/local/lib/volumio-ctl/tele-remota-reiniciar.sh'], capture_output=True, timeout=40)
     return {'ok': True, 'tiene': tele_clave_tiene()}
 
 
@@ -991,8 +1114,14 @@ def vigia_pedidos_volumio():
             for linea in pr.stdout:
                 if not PEDIDO_PLAY.search(linea) or time.time() - ultimo < 4:
                     continue
-                if subprocess.run(['pgrep', '-f', '^/opt/Spotless/spotless'], capture_output=True).returncode != 0:
+                sp = subprocess.run(['pgrep', '-f', '^/opt/Spotless/spotless'], capture_output=True).returncode == 0
+                if not sp and not juego_abierto():
                     continue
+                if not sp:
+                    ultimo = time.time()
+                    pant_registrar('pedido de reproducir a Volumio con Montezuma abierto -> cierro el juego')
+                    subprocess.run(['sudo', '-n', JUEGO, 'cerrar'], capture_output=True, timeout=20)
+                    time.sleep(1.2); volumio_play_de_nuevo(); continue
                 ultimo = time.time()
                 pant_registrar('pedido de reproducir a Volumio con Spotless abierto -> cierro Spotless (%s)' % linea.strip()[:60])
                 subprocess.run(['sudo', '-n', SPOTLESS, 'cerrar'], capture_output=True, timeout=20)
@@ -1028,7 +1157,7 @@ def guardian_airplay():
 
 # --- seguridad ---
 import ipaddress
-CAMBIAN = ('/set', '/dormir', '/fav', '/pantalla-modo', '/registro', '/kiosco', '/spotless', '/spotless-cmd')
+CAMBIAN = ('/set', '/dormir', '/fav', '/pantalla-modo', '/registro', '/kiosco', '/spotless', '/spotless-cmd', '/juego', '/spotless-lista')
 
 
 def red_local(ip):
@@ -1200,7 +1329,16 @@ class H(BaseHTTPRequestHandler):
         if u.path == '/tele-clave':
             return self.responder({'tiene': tele_clave_tiene()})
         if u.path == '/spotless-ahora':
-            return self.responder(spotless_ahora())
+            r = spotless_ahora(); r['tapado'] = bool(r.get('visible')) or juego_abierto()
+            return self.responder(r)
+        if u.path == '/accesos':
+            return self.responder(accesos())
+        if u.path == '/spotless-lista':
+            try: n = max(0, min(60, int(q.get('i', ['0'])[0])))
+            except ValueError: n = 0
+            return self.responder(spotless_lista(n))
+        if u.path == '/juego':
+            return self.responder(juego(q.get('accion', [''])[0]))
         if u.path == '/spotless-cmd':
             return self.responder(spotless_cmd(q.get('c', [''])[0]))
         if u.path == '/spotless':

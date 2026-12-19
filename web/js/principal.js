@@ -2,7 +2,7 @@
 import { $, KIOSCO, registrar, medidor, api } from './util.js';
 import { conectar, on, st, cmd, acciones } from './volumio.js';
 import { favorito } from './reproduciendo.js';
-import { leerPrefs, pr, aplicar, onPrefs } from './prefs.js';
+import { leerPrefs, pr, aplicar, onPrefs, disenoPedido } from './prefs.js';
 import { iniciarReproduciendo } from './reproduciendo.js';
 import { iniciarPanel, abierta } from './panel.js';
 import { iniciarNavegacion } from './navegacion.js';
@@ -28,7 +28,8 @@ function disenoAuto() {
   return 'tv';
 }
 function escalar() {
-  const pedido = pr.diseno && pr.diseno !== 'auto' ? pr.diseno : disenoAuto();
+  const dz = disenoPedido();
+  const pedido = dz && dz !== 'auto' ? dz : disenoAuto();
   const d = HOJAS[pedido] ? pedido : 'tv';
   const raiz = document.documentElement;
   let [W, H] = HOJAS[d];

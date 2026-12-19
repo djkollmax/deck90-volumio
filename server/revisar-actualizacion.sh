@@ -29,6 +29,7 @@ chk "Spotless (si esta instalado)"     "[ ! -d /data/spotless ] || { [ -x /data/
 chk "tele remota (si esta instalada)"            "[ ! -e /usr/local/lib/volumio-ctl/tele-remota.sh ] || command -v x11vnc"
 chk "control/joystick saben de Spotless"            "grep -q spotless_abierto /usr/local/lib/volumio-ctl/volumio_ctl.py"
 chk "Spotless en Deck 90 (si esta instalado)"  "[ ! -d /data/spotless ] || { [ -x /data/spotless/root/usr/local/bin/spotless-puente.py ] && [ -x /usr/local/lib/volumio-ctl/spotless-medidor.py ] && grep -q spotless-medidor /usr/local/lib/volumio-ctl/spotless.sh; }"
+chk "Montezuma (si esta instalado)"                  "[ ! -d /data/spotless/root/opt/Montezuma ] || { [ -x /data/spotless/root/opt/Montezuma/montezuma ] && [ -x /usr/local/lib/volumio-ctl/montezuma.sh ]; }"
 chk "vu-server con info de Spotless"                "grep -q _estado_spotless /usr/local/lib/volumio-ctl/vu-server.py"
 chk "panel-api: guardian Spotless/Volumio"           "grep -q guardian_spotless /usr/local/lib/volumio-ctl/panel-api.py"
 chk "--remote-debugging-port=9222 (kiosk.js)"        "grep -q 'remote-debugging-port=9222' /opt/volumiokiosk.sh"

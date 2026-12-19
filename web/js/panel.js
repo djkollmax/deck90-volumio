@@ -1,9 +1,10 @@
 // Panel de arriba a la derecha y sus desplegables (clima, formato/calidad, volumen, monitor, reloj, ajustes).
-import { $, esc, dos, texto, html, api, VOLUMIO, DIAS, DIAS_L, MESES, medidor } from './util.js';
+import { $, esc, dos, texto, html, api, VOLUMIO, DIAS, DIAS_L, MESES, medidor, KIOSCO } from './util.js';
 import { st, cola, on, acciones } from './volumio.js';
-import { pr, onPrefs, setPref, ACENTOS } from './prefs.js';
+import { pr, onPrefs, setPref, ACENTOS, aparato, setAparato } from './prefs.js';
 import { favorito } from './reproduciendo.js';
 import { aviso } from './avisos.js';
+import { entrar as entrarReposo } from './reposo.js';
 
 const pop = $('pop'), panel = $('panel');
 export let abierta = null;
@@ -83,6 +84,7 @@ const LOGOS = {
   webradio: 'music_service/webradio/icon.png', radio_browser: 'music_service/radio_browser/icon.png',
   radio_paradise: 'music_service/radio_paradise/rp.svg', '80s80s': 'music_service/80s80s/images/80s80s.svg',
   airplay_emulation: 'music_service/airplay_emulation/shairporticon.png', mpd: 'music_service/mpd/musiclibraryicon.png',
+  cd_controller: 'music_service/cd_controller/cdicon.png',
 };
 const NIVEL = { hires: 'Hi-Res (mejor que CD)', cd: 'Calidad CD, sin pérdida', comp: 'Comprimido (con pérdida)' };
 async function leerCalidad() {
@@ -179,9 +181,70 @@ function popDormir(s) {
   return `${h}<button class="btn${s.dormir ? '' : ' on'}" data-a="dormir" data-m="0">${s.dormir ? 'Cancelar' : 'No'}</button></div>` +
     '<div class="pista">Baja el volumen de a poco los últimos 30 s y para.</div></div>';
 }
+// ---------- accesos directos ----------
+let acc = null, accPidiendo = false;
+function leerAccesos() {
+  if (accPidiendo) return; accPidiendo = true;
+  api('/accesos', 15000).then((j) => { acc = j; }).catch(() => {}).finally(() => { accPidiendo = false; if (abierta === 'accesos') refrescar(); });
+}
+const tapaAcc = (u) => (!u ? '' : u.startsWith('/') ? VOLUMIO + u : u);
+function tono(s) { let h = 7; for (const c of String(s)) h = (h * 31 + c.codePointAt(0)) % 360; return h; }
+function marcaDe(t) {
+  const limpio = String(t).replace(/\(.*?\)/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2');
+  const pal = limpio.split(/[^\p{L}]+/u).filter((w) => w.length > 1);
+  if (!pal.length) return '♪';
+  if (pal.length === 1 || (pal[0].length <= 6 && !pal[1])) return pal[0].slice(0, 7).toUpperCase();
+  return pal.slice(0, 3).map((w) => w[0]).join('').toUpperCase();
+}
+function tapaFalsa(titulo, icono, tipo) {
+  const h = tipo === 'spot' ? 95 + (tono(titulo) % 70) : tono(titulo);
+  const m = marcaDe(titulo);
+  return `<i class="m-ico m-fal" style="--h:${h}"><span class="l${Math.min(m.length, 7)}">${esc(m)}</span><em>${icono}</em></i>`;
+}
+window.d90SinTapa = (im) => { im.outerHTML = tapaFalsa(im.dataset.n, im.dataset.ico, im.dataset.t); };
+function mosaico(tipo, i, img, titulo, sub, icono) {
+  const cls = tipo === 'radio' ? 'm-img m-logo' : 'm-img';
+  const fondo = img ? `<img class="${cls}" src="${esc(img)}" alt="" loading="lazy" data-ico="${icono}" data-t="${tipo}" data-n="${esc(titulo)}" onerror="d90SinTapa(this)">` : tapaFalsa(titulo, icono, tipo);
+  return `<button class="btn mos" data-a="acc" data-t="${tipo}" data-i="${i}">${fondo}<b>${esc(titulo)}</b><small>${esc(sub || '')}</small></button>`;
+}
+const ICO_RADIO = '📻', ICO_SPOT = '🎧', ICO_FAV = '♥', ICO_LIB = '📚';
+function popAccesos() {
+  let h = `<div class="aj-cab"><h3>Accesos directos</h3>${MARCA}</div>`;
+  if (!acc) return h + '<div class="pista">Cargando…</div>';
+  const fila = (tit, html) => html ? `<h4 class="acc-t">${tit}</h4><div class="acc-fila">${html}</div>` : '';
+  h += fila('Radios', acc.radios.map((r, i) => mosaico('radio', i, r.logo || tapaAcc(r.albumart), r.titulo, 'Radio', ICO_RADIO)).join(''));
+  h += fila('Spotify · Spotless', acc.spotless.map((l, i) => mosaico('spot', i, '', l.nombre, `${l.temas} temas`, ICO_SPOT)).join(''));
+  h += fila('Favoritos', acc.favoritos.map((f, i) => mosaico('fav', i, tapaAcc(f.albumart), f.titulo, f.artista, ICO_FAV)).join(''));
+  h += fila('Bibliotecas', acc.bibliotecas.map((b, i) => mosaico('lib', i, tapaAcc(b.icono), b.nombre, '', ICO_LIB)).join(''));
+  return h + '<div class="pista">OK elige · Atrás cierra. Las radios y favoritos suenan por Volumio; las listas de Spotify suenan por Spotless sin salir de acá.</div>';
+}
+function usarAcceso(b) {
+  const t = b.dataset.t, i = Number(b.dataset.i);
+  if (!acc) return;
+  if (t === 'radio' || t === 'fav') {
+    const it = (t === 'radio' ? acc.radios : acc.favoritos)[i]; if (!it) return;
+    acciones.tocarItem(it); cerrar(false); aviso(it.titulo, t === 'radio' ? 'Radio' : 'Favorito', 2500, 'musica');
+  } else if (t === 'spot') {
+    const l = acc.spotless[i]; if (!l) return;
+    api(`/spotless-lista?i=${l.i}`).catch(() => {}); cerrar(false); aviso(l.nombre, 'Spotify · empieza en unos segundos', 6000, 'musica');
+  } else if (t === 'lib') {
+    const l = acc.bibliotecas[i]; if (!l) return;
+    location.href = `${VOLUMIO}/browse?d90uri=${encodeURIComponent(l.uri)}`;
+  }
+}
+const ESTILOS_RELOJ = [['cielo', 'Cielo'], ['flip', 'Flip'], ['hifi', 'Hi-Fi'], ['simple', 'Simple']];
+function lanzadorReposo() {
+  // una miniatura por estilo, con la hora de ahora: tocar una abre el reloj con ese estilo
+  const d = new Date(), hh = dos(d.getHours()), mm = dos(d.getMinutes()), t = `${hh}:${mm}`;
+  const sel = ESTILOS_RELOJ.some((e) => e[0] === pr.reposo_estilo) ? pr.reposo_estilo : 'cielo';
+  const mini = { cielo: `<b>${t}</b>`, flip: `<b>${hh}</b><b>${mm}</b>`, hifi: `<b>${t}</b>`, simple: `<b>${t}</b><s></s>` };
+  return '<div class="rl-cab"><span>Reloj con clima</span><small>elegí uno · con ← → se cambia adentro</small></div><div class="rl-fila">' +
+    ESTILOS_RELOJ.map(([k, n]) => `<button class="btn rl-b${k === sel ? ' si' : ''}" data-a="reposo" data-m="${k}">` +
+      `<i class="rl-m rl-${k}">${mini[k]}</i><span>${n}</span></button>`).join('') + '</div>';
+}
 function popSistema() {
   const s = sis || {}, d = new Date();
-  const h0 = `<h3>${DIAS_L[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}</h3>`;
+  const h0 = `<div class="bloque"><h3>${DIAS_L[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}</h3>${lanzadorReposo()}</div>`;
   if (pr.monitor !== 'no') return h0 + popDormir(s);
   return `${h0}<table><tr><td>Temperatura CPU</td><td>${s.temp != null ? `${s.temp} °C` : '—'}</td></tr>` +
     `<tr><td>WiFi</td><td>${wifiTxt(s.wifi)}</td></tr><tr><td>Dirección</td><td>${esc(s.ip || '—')}</td></tr>` +
@@ -221,6 +284,8 @@ export const OPCIONES = [
   ['diseno', 'Forma de pantalla', [['auto', 'Automática'], ['tv', 'Tele'], ['barra', 'Barra'], ['compacto', 'Compacta 7"'], ['mini', 'Mini 3,5"']]],
   ['acento', 'Color', null],
   ['letra', 'Letra (karaoke)', [['si', 'Sí'], ['no', 'No']]],
+  ['reposo', 'Reloj con clima (sin música)', [['1', 'Al minuto'], ['5', 'A los 5 min'], ['10', 'A los 10 min'], ['no', 'Nunca solo']]],
+  ['reposo_estilo', 'Estilo del reloj', [['cielo', 'Cielo'], ['flip', 'Flip'], ['hifi', 'Hi-Fi'], ['simple', 'Simple']]],
   ['siguiente', 'Tema siguiente', [['si', 'Mostrar'], ['no', 'Ocultar']]],
   ['reloj', 'Reloj', [['24', '24 h'], ['12', '12 h'], ['seg', 'Con segundos']]],
   ['iconos', 'Íconos clima', [['color', 'Color'], ['linea', 'Línea'], ['mono', 'Mono']]],
@@ -234,7 +299,7 @@ export const OPCIONES = [
 const SECCIONES = [
   ['sonido', 'Sonido', ['eq', 'eqcurva']],
   ['vumetros', 'Vúmetros', ['franja', 'vu', 'espectro', 'sens', 'vel', 'rotar', 'mezcla_vu', 'mezcla_esp']],
-  ['pantalla', 'Pantalla', ['modo', 'diseno', 'acento', 'letra', 'siguiente', 'fuente']],
+  ['pantalla', 'Pantalla', ['modo', 'diseno', 'acento', 'letra', 'siguiente', 'fuente', 'reposo', 'reposo_estilo']],
   ['panel', 'Panel de arriba', ['disposicion', 'tamano', 'fondo', 'reloj', 'iconos', 'monitor', 'fps']],
   ['sistema', 'Sistema', []],
 ];
@@ -245,18 +310,26 @@ function filaOpcion(o) {
   if (multi && pr.rotar === 'no') return '';
   const ops = multi ? OPCIONES.find((x) => x[0] === o[3])[2]
     : o[2] || Object.keys(ACENTOS).map((c) => [c, `<i class="mu" style="background:${ACENTOS[c][0]}"></i>`]);
-  let h = `<div class="op"><span>${o[1]}</span>`;
+  let h = `<div class="op"><span>${o[1]}${!KIOSCO && (k === 'modo' || k === 'diseno') ? ' <small class="de-tele">(la tele)</small>' : ''}</span>`;
   for (const v of ops) {
     const encendido = multi ? (pr[k] || []).includes(v[0]) : v[0] === (act ?? (k === 'modo' ? 'clasico' : act));
     h += `<button class="btn${multi ? ' chk' : ''}${encendido ? ' on' : ''}" data-a="pref" data-k="${k}" data-m="${v[0]}">${v[1]}</button>`;
   }
   return `${h}</div>`;
 }
+// diseño propio de este aparato (tablet / celular / PC); la tele no cambia
+const APARATO = [['', 'Automático'], ['compacto', 'Compacto táctil'], ['tv-clasico', 'Grande clásico'], ['tv-rack', 'Rack de equipo']];
+function filaAparato() {
+  const act = !aparato.diseno ? '' : aparato.diseno === 'tv' ? `tv-${aparato.modo || 'clasico'}` : aparato.diseno;
+  return `<div class="op aparato"><span>En este aparato</span>${APARATO.map(([v, n]) => `<button class="btn${v === act ? ' on' : ''}" data-a="aparato" data-m="${v}">${n}</button>`).join('')}</div>` +
+    '<div class="nota">Solo cambia esta tablet, celular o PC. La tele sigue igual.</div>';
+}
 function popAjustes() {
   let h = `<div class="aj-cab"><h3>Ajustes</h3>${MARCA}</div><div class="aj"><nav class="aj-sec">`;
   for (const [id, nom] of SECCIONES) h += `<button class="btn${id === seccion ? ' on' : ''}" data-a="sec" data-m="${id}">${nom}</button>`;
   h += '</nav><div class="aj-op">';
   const sec = SECCIONES.find((x) => x[0] === seccion);
+  if (seccion === 'pantalla' && !KIOSCO) h += filaAparato();
   for (const k of sec[2]) { const o = OPCIONES.find((x) => x[0] === k); if (o) h += filaOpcion(o); }
   if (seccion === 'sistema') {
     h += bloqueQR();
@@ -309,7 +382,7 @@ function popSalir() {
 }
 
 // ---------- abrir / cerrar ----------
-const ARMAR = { salir: popSalir, clima: popClima, formato: popFormato, volumen: popVolumen, sistema: popSistema, ajustes: popAjustes, monitor: popMonitor };
+const ARMAR = { accesos: popAccesos, salir: popSalir, clima: popClima, formato: popFormato, volumen: popVolumen, sistema: popSistema, ajustes: popAjustes, monitor: popMonitor };
 const claveDe = (b) => (b.dataset.a || '') + (b.dataset.k || '') + (b.dataset.m || '');
 function ubicarPop() {
   if (pr.disposicion === 'vertical') {
@@ -321,6 +394,8 @@ function ubicarPop() {
 }
 export function refrescar() {
   if (!abierta) return;
+  const f = document.activeElement;              // no se redibuja con un campo de texto en uso
+  if (f && f.tagName === 'INPUT' && f.type !== 'range' && pop.contains(f)) return;
   const foco = document.activeElement, clave = foco && pop.contains(foco) ? claveDe(foco) : null;
   pop.innerHTML = ARMAR[abierta]();
   if (clave !== null) {
@@ -336,10 +411,11 @@ export function abrir(p) {
   if (p === 'clima') leerClima();
   if (p === 'formato') leerCalidad();
   if (p === 'ajustes' || p === 'salir') leerTele();
-  pop.classList.toggle('completo', p === 'ajustes');
+  if (p === 'accesos') leerAccesos();
+  pop.classList.toggle('completo', p === 'ajustes' || p === 'accesos');
   refrescar(); ubicarPop();
   pop.classList.add('ver'); pop.scrollTop = 0;
-  const b = pop.querySelector('.btn.on') || pop.querySelector('.btn');
+  const b = pop.querySelector('.rl-b.si') || pop.querySelector('.btn.on') || pop.querySelector('.btn');   // en el reloj: arriba, en el estilo elegido
   if (b) b.focus();
 }
 export function cerrar(enfocar) {
@@ -361,6 +437,8 @@ async function clicPop(b) {
     confirmar = null; b.textContent = m === 'apagar' ? 'Apagando…' : 'Prendiendo…';
     api(`/kiosco?accion=${m}`, 45000).then((j) => { tele = j.tele; refrescar(); }).catch(() => {});
   }
+  else if (a === 'acc') usarAcceso(b);
+  else if (a === 'reposo') { if (b.dataset.m) setPref('reposo_estilo', b.dataset.m); cerrar(false); setTimeout(() => entrarReposo(true), 150); }
   else if (a === 'teleclave') {
     const act = (document.getElementById('tc-actual') || {}).value || '';
     const nue = (document.getElementById('tc-nueva') || {}).value || '';
@@ -386,6 +464,10 @@ async function clicPop(b) {
   else if (a === 'dormir') {
     try { sis = await api(`/dormir?min=${b.dataset.m}`); } catch (e) { /* nada */ }
     reloj(); refrescar();
+  } else if (a === 'aparato') {
+    const m = b.dataset.m;
+    setAparato(m === '' ? {} : m === 'compacto' ? { diseno: 'compacto' } : { diseno: 'tv', modo: m.split('-')[1] });
+    refrescar();
   } else if (a === 'pref') {
     const k = b.dataset.k, v = b.dataset.m;
     const p = setPref(k, v); refrescar();

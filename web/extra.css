@@ -1,27 +1,3 @@
-/* ---------- reposo ---------- */
-#reposo { position: fixed; inset: 0; z-index: 58; display: none; background: radial-gradient(ellipse at 50% 35%, rgba(24,24,28,.97), rgba(4,4,6,.995)); }
-#reposo.ver { display: block; }
-#r-centro { position: absolute; left: 0; right: 0; top: 190px; display: flex; flex-direction: column; align-items: center; transition: transform 2s ease; }
-#r-hora { font-size: 260px; font-weight: 300; line-height: 1; letter-spacing: -4px; color: #f4f4f4; font-variant-numeric: tabular-nums;
-  text-shadow: 0 6px 40px rgba(0,0,0,.6); }
-#r-fecha { font-size: 44px; color: var(--ac); margin-top: 10px; letter-spacing: .5px; }
-#r-fecha::first-letter { text-transform: uppercase; }
-#r-clima { margin-top: 56px; display: flex; flex-direction: column; align-items: center; gap: 26px; }
-#r-clima .r-ahora { display: flex; align-items: center; gap: 18px; }
-#r-clima .r-ahora img { width: 120px; height: 120px; margin: -16px -8px; }
-#r-clima .r-ahora b { display: block; font-size: 64px; font-weight: 400; line-height: 1; }
-#r-clima .r-ahora span { display: block; font-size: 24px; color: #b4b8c0; margin-top: 6px; }
-#r-clima .r-dias { display: flex; gap: 18px; }
-#r-clima .r-dias div { display: flex; flex-direction: column; align-items: center; width: 120px; padding: 10px 0; border-radius: 14px; background: rgba(255,255,255,.05); }
-#r-clima .r-dias small { font-size: 18px; color: #9aa0aa; text-transform: capitalize; }
-#r-clima .r-dias img { width: 70px; height: 70px; }
-#r-clima .r-dias b { font-size: 24px; font-weight: 500; } #r-clima .r-dias i { font-size: 18px; color: #8d929b; font-style: normal; }
-#r-clima .r-alerta { font-size: 22px; color: #ffcc00; padding: 8px 18px; border-radius: 12px; background: rgba(255,204,0,.1); }
-#r-pausa { position: absolute; left: 60px; bottom: 50px; font-size: 26px; color: #b4b8c0; max-width: 1400px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#r-marca { position: absolute; right: 60px; bottom: 46px; opacity: .8; }
-#r-marca .marca { float: none; }
-#r-marca .marca svg { width: 42px; height: 28px; } #r-marca .marca .d { font-size: 15px; } #r-marca .marca .n { font-size: 22px; }
-
 /* ---------- cola ---------- */
 #cola { position: fixed; inset: 0; z-index: 62; display: none; padding: 50px 120px 40px;
   background: linear-gradient(180deg, rgba(12,12,14,.985), rgba(6,6,8,.995)); }
@@ -109,3 +85,49 @@ html.d-compacto #pop .qr img, html.d-mini #pop .qr img { width: 150px; height: 1
 
 #pop .op.tclave input { width: 190px; padding: 8px 10px; border-radius: 8px; border: 1px solid #3a3a42; background: #15151a; color: #eee; font-size: 15px; margin-right: 8px; }
 #pop .op.tclave span small { display: block; font-size: 12px; color: #7c818a; }
+
+/* accesos directos */
+#pop .acc-t { margin: 16px 0 8px; font-size: 15px; letter-spacing: 2px; text-transform: uppercase; color: var(--ac); font-weight: 600; }
+#pop .acc-fila { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+#pop .btn.mos { display: flex; flex-direction: column; align-items: stretch; text-align: left; padding: 8px; gap: 4px; min-height: 0; }
+#pop .mos .m-img, #pop .mos .m-ico { display: block; width: 100%; aspect-ratio: 1; border-radius: 8px; background: #1b1c22; object-fit: cover; }
+#pop .mos .m-ico { display: flex; align-items: center; justify-content: center; font-size: 44px; font-style: normal; }
+#pop .mos b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#pop .mos small { font-size: 12px; color: #8a8f98; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 14px; }
+#pop .mos:focus, #pop .mos:hover { box-shadow: 0 0 0 3px var(--ac); }
+
+/* accesos: logos enteros y tapas de iniciales */
+#pop .mos .m-logo { object-fit: contain; padding: 12%; box-sizing: border-box; background: radial-gradient(circle at 50% 40%, #f4f4f6, #cfd0d6); }
+#pop .mos .m-fal { position: relative; background: linear-gradient(135deg, hsl(var(--h) 55% 34%), hsl(calc(var(--h) + 45) 60% 14%)); color: #fff; }
+#pop .mos .m-fal span { font-size: 30px; font-weight: 800; letter-spacing: 1px; text-shadow: 0 2px 8px rgba(0,0,0,.45); padding: 0 6px; text-align: center; line-height: 1.05; white-space: nowrap; }
+#pop .mos .m-fal span.l5 { font-size: 26px; } #pop .mos .m-fal span.l6 { font-size: 22px; } #pop .mos .m-fal span.l7 { font-size: 19px; }
+#pop .mos .m-fal em { position: absolute; right: 8px; bottom: 6px; font-size: 18px; font-style: normal; opacity: .85; }
+
+/* lanzador del reloj con clima (desplegable del reloj) */
+#pop .rl-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin: 2px 0 10px; }
+#pop .rl-cab span { font-size: 13px; font-weight: 600; letter-spacing: 1.6px; text-transform: uppercase; color: #cfd3da; }
+#pop .rl-cab small { font-size: 13px; color: #868b94; }
+#pop .rl-fila { display: grid; grid-template-columns: repeat(4, 124px); gap: 10px; }
+#pop .btn.rl-b { display: flex; flex-direction: column; align-items: stretch; gap: 7px; padding: 6px 6px 8px; min-height: 0; height: auto; text-align: center; }
+#pop .rl-b > span { font-size: 15px; color: #d6d9df; }
+#pop .rl-b.si > span { color: var(--ac); }
+#pop .rl-b.si > span::after { content: ' ✓'; }
+#pop .rl-b.si .rl-m { box-shadow: 0 0 0 2px var(--ac); }
+.rl-m { position: relative; display: flex; align-items: center; justify-content: center; gap: 4px; height: 72px; border-radius: 7px; overflow: hidden; font-style: normal; }
+.rl-cielo { background: linear-gradient(180deg, #1b2552 0%, #5b3a72 45%, #c0566a 75%, #f2914f 100%); }
+.rl-cielo::before { content: ''; position: absolute; right: 12px; top: 9px; width: 9px; height: 9px; border-radius: 50%; background: #fff1c9; box-shadow: 0 0 10px 3px rgba(255,214,140,.7); }
+.rl-cielo::after { content: ''; position: absolute; left: -10px; top: 12px; width: 70px; height: 18px; border-radius: 20px; background: rgba(255,255,255,.22); filter: blur(4px); }
+.rl-cielo b { position: relative; z-index: 1; font: 400 27px "DejaVu Sans", sans-serif; letter-spacing: 1px; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.35); }
+.rl-flip { background: radial-gradient(ellipse at 50% 30%, #2a2b31, #0e0f11); gap: 5px; }
+.rl-flip b { position: relative; font: 700 25px/44px "DejaVu Sans", sans-serif; color: #ececec; padding: 0 5px; border-radius: 5px; letter-spacing: -1px;
+  background: linear-gradient(180deg, #2e2f35 50%, #222328 50%); box-shadow: 0 3px 6px rgba(0,0,0,.55); }
+.rl-flip b::after { content: ''; position: absolute; left: 0; right: 0; top: calc(50% - .5px); height: 1px; background: #0b0b0d; }
+.rl-hifi { background: linear-gradient(180deg, #050607, #0b0c0e); box-shadow: inset 0 0 0 3px #2b2c31, inset 0 0 0 4px #000; }
+.rl-hifi b { font: italic 700 27px "DejaVu Sans Mono", monospace; letter-spacing: 1px; color: var(--ac); text-shadow: 0 0 6px var(--ac), 0 0 14px var(--ac); }
+.rl-simple { flex-direction: column; gap: 6px; background: radial-gradient(ellipse at 50% 35%, #1d1d22, #060607); }
+.rl-simple b { font: 400 26px "DejaVu Sans", sans-serif; color: #f2f2f2; }
+.rl-simple s { display: block; width: 44px; height: 3px; border-radius: 2px; background: var(--ac); }
+
+/* Ajustes: diseño de este aparato */
+#pop .op.aparato { border: 1px solid var(--acf); background: rgba(255,255,255,.03); border-radius: 12px; padding: 8px 10px; }
+#pop .de-tele { font-size: 13px; color: #868b94; font-weight: 400; letter-spacing: 0; text-transform: none; }

@@ -24,7 +24,7 @@ const urlTapa = (a) => (!a ? `${VOLUMIO}/albumart` : a.startsWith('/') ? VOLUMIO
 const tamanos = {};
 async function tamano(url) {
   if (tamanos[url] !== undefined) return tamanos[url];
-  try { tamanos[url] = (await (await fetch(url, { cache: 'force-cache' })).blob()).size; } catch (e) { tamanos[url] = -1; }
+  try { tamanos[url] = (await (await fetch(url, { cache: 'force-cache' })).blob()).size; } catch (e) { falloRed = true; return -1; }
   return tamanos[url];
 }
 async function esGenerica(url) {
@@ -33,15 +33,26 @@ async function esGenerica(url) {
   return g > 0 && g === t;
 }
 const portadas = {}, emisoras = {};
+let falloRed = false;            // algo no se pudo bajar: reintentar la tapa mas tarde
 async function portada(titulo) {
   if (portadas[titulo] === undefined) {
     portadas[titulo] = '';
-    try { portadas[titulo] = (await api(`/tapa?q=${encodeURIComponent(titulo)}`)).url || ''; } catch (e) { /* nada */ }
+    try {
+      const j = await api(`/tapa?q=${encodeURIComponent(titulo)}`);
+      if (j.error) { delete portadas[titulo]; falloRed = true; return ''; }
+      portadas[titulo] = j.url || '';
+    } catch (e) { delete portadas[titulo]; falloRed = true; return ''; }
   }
   return portadas[titulo];
 }
 async function datosEmisora(uri) {
-  if (!emisoras[uri]) { try { emisoras[uri] = await api(`/emisora?uri=${encodeURIComponent(uri)}`); } catch (e) { emisoras[uri] = {}; } }
+  if (!emisoras[uri]) {
+    try {
+      const j = await api(`/emisora?uri=${encodeURIComponent(uri)}`);
+      if (j.error) { falloRed = true; return {}; }
+      emisoras[uri] = j;
+    } catch (e) { falloRed = true; return {}; }
+  }
   return emisoras[uri] || {};
 }
 
@@ -65,7 +76,7 @@ function mostrarImagen(url) {
     const nueva = imgA ? $('img-b') : $('img-a'), vieja = imgA ? $('img-a') : $('img-b');
     nueva.src = url; nueva.classList.add('ver'); vieja.classList.remove('ver'); imgA = !imgA;
     fondoDesde(img);
-  }).catch(() => mostrarTarjeta());
+  }).catch(() => { falloRed = true; mostrarTarjeta(); });
 }
 async function mostrarTarjeta() {
   mostrada = '';
@@ -78,12 +89,21 @@ async function mostrarTarjeta() {
   html('tarjeta', (d.logo ? `<div class="logo" style="background-image:url('${esc(d.logo)}')"></div>` : `<div class="ico">${ap ? AIRPLAY_SVG : RADIO_SVG}</div>`) +
     `<div class="nom">${esc(nom)}</div><div class="det">${esc(det)}</div>${esRadio() ? '<div class="ondas"></div>' : ''}`);
   $('tarjeta').classList.add('ver');
+  if (falloRed) reintentarTapa();
 }
+let relojReintento = null;
+function reintentarTapa() {                      // mismo tema, otra vez dentro de 20 s
+  clearTimeout(relojReintento);
+  const clave = claveTapa;
+  relojReintento = setTimeout(() => { if (claveTapa === clave) { falloRed = false; claveTapa = ''; resolverTapa(); } }, 20000);
+}
+window.addEventListener('online', () => { if (falloRed) { falloRed = false; claveTapa = ''; resolverTapa(); } });
 const claveActual = () => `${st.albumart}|${st.title}|${st.uri}`;
 async function resolverTapa() {
   const clave = claveActual();
   if (clave === claveTapa) return;
   claveTapa = clave;
+  falloRed = false;
   const url = urlTapa(st.albumart);
   const gen = await esGenerica(url);
   if (claveTapa !== clave) return;
