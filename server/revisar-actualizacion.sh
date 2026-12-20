@@ -21,6 +21,9 @@ chk "respaldo diario programado" "systemctl is-enabled --quiet volumio-respaldo.
 
 echo "== Kiosco (/opt/volumiokiosk.sh, lo reescribe el complemento touch_display)"
 chk "agregado asegurar-kiosk (ExecStartPre)"         "systemctl cat volumio-kiosk | grep -q asegurar-kiosk"
+chk "tele por HDMI-CEC (cec-ctl + cec-tele.sh + aviso al arrancar)" "command -v cec-ctl && [ -x /usr/local/lib/volumio-ctl/cec-tele.sh ] && grep -q cec-tele /usr/local/lib/volumio-ctl/asegurar-kiosk.sh"
+chk "control de la Samsung por CEC (argon-ir)"   "grep -q cec_play_pausa /usr/local/bin/argon-ir-volumio.py"
+chk "enlace libxcb-present bien (si falla, Chromium no arranca)" "[ \"$(readlink /lib/arm-linux-gnueabihf/libxcb-present.so.0)\" = libxcb-present.so.0.0.0 ]"
 chk "URL = pantalla elegida"                         "grep -Eq 'localhost:(8766/pantalla|4004)' /opt/volumiokiosk.sh"
 chk "--load-extension (control en la biblioteca)"    "grep -q 'load-extension=/home/volumio/kiosk-ext' /opt/volumiokiosk.sh"
 chk "flag DisableLoadExtensionCommandLineSwitch"     "grep -q DisableLoadExtensionCommandLineSwitch /opt/volumiokiosk.sh"

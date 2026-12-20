@@ -84,6 +84,7 @@ function voltear(id, nuevo) {
 
 // ---------- el cielo ----------
 function grupoTiempo(c) {
+  if (window.__tiempoPrueba) return window.__tiempoPrueba;   // solo para pruebas
   if (c >= 95) return 'tormenta';
   if ((c >= 71 && c <= 77) || c === 85 || c === 86) return 'nieve';
   if ((c >= 61 && c <= 67) || (c >= 80 && c <= 82)) return 'lluvia';
@@ -94,6 +95,7 @@ function grupoTiempo(c) {
   return 'despejado';
 }
 function fase(d = new Date()) {
+  if (window.__fasePrueba) return window.__fasePrueba;       // solo para pruebas
   const h = d.getHours() + d.getMinutes() / 60;
   if (h >= 5.3 && h < 7.2) return 'amanecer';
   if (h >= 7.2 && h < 19.3) return 'dia';
@@ -105,68 +107,142 @@ function armarCielo(wx) {
   const c = wx ? wx.ahora.cod : 0, g = grupoTiempo(c), f = fase();
   const r = $('reposo');
   r.dataset.fase = f; r.dataset.tiempo = g;
-  let n = '';
-  for (let i = 0; i < NUBES[g]; i++) {
-    const top = 4 + ((i * 37) % 46), dur = 160 + ((i * 53) % 140), esc2 = 0.8 + ((i * 29) % 9) / 10;
-    n += `<div class="nube" style="top:${top}%;--d:${dur}s;--e:${esc2};animation-delay:-${(i * 71) % dur}s"></div>`;
-  }
-  html('r-nubes', n);
+  particulas.parar();
   particulas.config(g, f);
+  if (activo && estilo === 'cielo') particulas.andar();
 }
 
-// partículas (lluvia, nieve, estrellas) en un canvas a media resolución, 30 cuadros por segundo
+// TODO el cielo (fondo, sol/luna, nubes, lluvia, nieve, estrellas) se dibuja en UN canvas opaco a media
+// resolución: la tele del kiosco compone por software y cada capa extra a pantalla completa cuesta caro.
+// Lluvia/nieve a 15 cuadros por segundo; nubes y estrellas a 8 (se mueven despacio). Sin nada que se mueva,
+// se dibuja una vez y queda quieto.
+const FONDOS = {
+  dia: [[0, '#1a5aa3'], [0.5, '#3f8acb'], [1, '#9cc8ea']],
+  amanecer: [[0, '#243463'], [0.42, '#7a5a86'], [0.72, '#d9806a'], [1, '#f3b77c']],
+  atardecer: [[0, '#1b2552'], [0.38, '#5b3a72'], [0.68, '#c0566a'], [1, '#f2914f']],
+  noche: [[0, '#02040b'], [0.5, '#08102a'], [1, '#16264a']],
+};
+const TINTES = {   // velo del tiempo: color de arriba, color de abajo
+  nubes: ['rgba(90,104,122,.35)', 'rgba(150,160,172,.25)'],
+  cubierto: ['rgba(70,80,94,.78)', 'rgba(128,138,150,.7)'], niebla: ['rgba(70,80,94,.78)', 'rgba(128,138,150,.7)'],
+  llovizna: ['rgba(48,58,72,.8)', 'rgba(88,100,114,.72)'],
+  lluvia: ['rgba(34,42,54,.86)', 'rgba(70,80,94,.8)'], nieve: ['rgba(34,42,54,.86)', 'rgba(70,80,94,.8)'],
+  tormenta: ['rgba(14,18,26,.9)', 'rgba(44,50,64,.86)'],
+};
 const particulas = (() => {
-  let cv, cx, tipo = '', items = [], rafId = 0, ultimo = 0, rayo = 0;
+  const W2 = 960, H2 = 540;
+  let cv, cx, fondo, tipo = '', items = [], nubes = [], timer = 0, ultimo = 0, rayo = 0, periodo = 125;
+  const sprites = {};
+  function sprite(gris) {
+    const k = gris ? 'g' : 'b';
+    if (sprites[k]) return sprites[k];
+    const c = document.createElement('canvas'); c.width = 460; c.height = 170;
+    const x = c.getContext('2d'), col = gris ? '176,184,194' : '255,255,255';
+    for (const [px, py, rx, ry, a] of [[120, 100, 110, 58, 0.75], [235, 78, 135, 74, 0.7], [338, 104, 110, 54, 0.6]]) {
+      x.save(); x.translate(px, py); x.scale(1, ry / rx);
+      const g = x.createRadialGradient(0, 0, 0, 0, 0, rx);
+      g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(1, `rgba(${col},0)`);
+      x.fillStyle = g; x.beginPath(); x.arc(0, 0, rx, 0, 6.29); x.fill(); x.restore();
+    }
+    return (sprites[k] = c);
+  }
+  function pintarFondo(g, f) {
+    fondo = fondo || document.createElement('canvas');
+    fondo.width = W2; fondo.height = H2;
+    const x = fondo.getContext('2d', { alpha: false });
+    let gr = x.createLinearGradient(0, 0, 0, H2);
+    for (const [o, c] of FONDOS[f] || FONDOS.dia) gr.addColorStop(o, c);
+    x.fillStyle = gr; x.fillRect(0, 0, W2, H2);
+    const malo = g !== 'despejado' && g !== 'nubes';
+    // sol (día), luna (noche) o sol bajo (amanecer/atardecer)
+    const [sx, sy, sr, stops] = f === 'noche'
+      ? [760, 70, 130, [[0, 'rgba(235,240,255,.9)'], [0.07, 'rgba(235,240,255,.9)'], [0.09, 'rgba(200,215,255,.18)'], [0.5, 'rgba(160,180,255,0)']]]
+      : f === 'dia' ? [825, 60, 225, [[0, 'rgba(255,244,214,.55)'], [0.22, 'rgba(255,230,170,.18)'], [0.6, 'rgba(255,220,150,0)']]]
+        : [635, 575, 225, [[0, 'rgba(255,214,150,.8)'], [0.25, 'rgba(255,170,110,.3)'], [0.6, 'rgba(255,140,90,0)']]];
+    x.globalAlpha = malo ? 0.15 : 1;
+    gr = x.createRadialGradient(sx, sy, 0, sx, sy, sr);
+    for (const [o, c] of stops) gr.addColorStop(o, c);
+    x.fillStyle = gr; x.fillRect(sx - sr, sy - sr, sr * 2, sr * 2);
+    x.globalAlpha = 1;
+    const tinte = TINTES[g];
+    if (tinte) {
+      x.globalAlpha = f === 'noche' ? 0.55 : 1;
+      gr = x.createLinearGradient(0, 0, 0, H2); gr.addColorStop(0, tinte[0]); gr.addColorStop(1, tinte[1]);
+      x.fillStyle = gr; x.fillRect(0, 0, W2, H2);
+      x.globalAlpha = 1;
+    }
+  }
   function config(g, f) {
     cv = $('r-lienzo'); if (!cv) return;
-    cx = cv.getContext('2d');
+    cx = cv.getContext('2d', { alpha: false });
+    pintarFondo(g, f);
     const t = ['llovizna', 'lluvia', 'tormenta'].includes(g) ? 'lluvia' : g === 'nieve' ? 'nieve' : (f === 'noche' && ['despejado', 'nubes'].includes(g)) ? 'estrellas' : '';
-    const cant = { llovizna: 110, lluvia: 240, tormenta: 380, nieve: 160 }[g] || 170;
+    const cant = { llovizna: 100, lluvia: 200, tormenta: 280, nieve: 140 }[g] || 160;
     tipo = t; items = [];
     for (let i = 0; i < (t ? cant : 0); i++) items.push(nueva(true));
+    const gris = ['cubierto', 'llovizna', 'lluvia', 'tormenta', 'niebla', 'nieve'].includes(g);
+    const alfa = f === 'noche' ? 0.18 : gris ? 0.45 : 0.6;
+    nubes = [];
+    for (let i = 0; i < NUBES[g]; i++) {
+      nubes.push({ x: ((i * 397) % 1300) - 300, y: 8 + ((i * 37) % 46) * 3.6, e: 0.75 + ((i * 29) % 9) / 12,
+        v: 3 + ((i * 53) % 5), a: alfa * (0.75 + ((i * 17) % 5) / 16), s: sprite(gris) });
+    }
     rayo = g === 'tormenta' ? 1 : 0;
+    periodo = t === 'lluvia' || t === 'nieve' ? 67 : 125;
   }
   function nueva(inicio) {
-    const w = 960, h = 540;
-    if (tipo === 'lluvia') return { x: Math.random() * (w + 200), y: inicio ? Math.random() * h : -20, v: 9 + Math.random() * 7, l: 10 + Math.random() * 14, a: 0.12 + Math.random() * 0.25 };
-    if (tipo === 'nieve') return { x: Math.random() * w, y: inicio ? Math.random() * h : -10, v: 0.5 + Math.random() * 1.2, r: 0.8 + Math.random() * 2.2, f: Math.random() * 6.28 };
-    return { x: Math.random() * w, y: Math.random() * h * 0.75, r: 0.4 + Math.random() * 1.1, f: Math.random() * 6.28, s: 0.01 + Math.random() * 0.03 };
+    if (tipo === 'lluvia') return { x: Math.random() * (W2 + 200), y: inicio ? Math.random() * H2 : -20, v: 14 + Math.random() * 9, l: 12 + Math.random() * 14, k: Math.floor(Math.random() * 3) };
+    if (tipo === 'nieve') return { x: Math.random() * W2, y: inicio ? Math.random() * H2 : -10, v: 0.8 + Math.random() * 1.6, r: 0.8 + Math.random() * 2.2, f: Math.random() * 6.28 };
+    return { x: Math.random() * W2, y: Math.random() * H2 * 0.75, r: 0.4 + Math.random() * 1.1, f: Math.random() * 6.28, s: 0.03 + Math.random() * 0.08 };
   }
-  function cuadro(t) {
-    rafId = requestAnimationFrame(cuadro);
-    if (t - ultimo < 33) return;
-    ultimo = t;
-    cx.clearRect(0, 0, 960, 540);
-    if (tipo === 'lluvia') {
+  function dibujar(dt) {
+    cx.drawImage(fondo, 0, 0);
+    for (const n of nubes) {                     // nubes: pasan despacio (px por segundo a media resolución)
+      n.x += n.v * dt;
+      if (n.x > W2 + 20) n.x = -460 * n.e * 0.5 - 40;
+      cx.globalAlpha = n.a;
+      cx.drawImage(n.s, n.x, n.y, 460 * n.e * 0.5, 170 * n.e * 0.5);
+    }
+    cx.globalAlpha = 1;
+    if (tipo === 'lluvia') {                     // tres tonos de gota: tres trazos en total
       cx.lineWidth = 1; cx.lineCap = 'round';
-      for (const p of items) {
-        cx.strokeStyle = `rgba(200,215,235,${p.a})`;
-        cx.beginPath(); cx.moveTo(p.x, p.y); cx.lineTo(p.x - p.l * 0.25, p.y + p.l); cx.stroke();
-        p.y += p.v; p.x -= p.v * 0.25;
-        if (p.y > 560) Object.assign(p, nueva(false));
+      for (const k of [0, 1, 2]) {
+        cx.strokeStyle = `rgba(200,215,235,${0.14 + k * 0.1})`;
+        cx.beginPath();
+        for (const p of items) if (p.k === k) { cx.moveTo(p.x, p.y); cx.lineTo(p.x - p.l * 0.25, p.y + p.l); }
+        cx.stroke();
       }
+      for (const p of items) { p.y += p.v; p.x -= p.v * 0.25; if (p.y > H2 + 20) Object.assign(p, nueva(false)); }
     } else if (tipo === 'nieve') {
       cx.fillStyle = 'rgba(255,255,255,.8)';
+      cx.beginPath();
       for (const p of items) {
-        p.f += 0.02; p.y += p.v; p.x += Math.sin(p.f) * 0.4;
-        cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, 6.28); cx.fill();
-        if (p.y > 550) Object.assign(p, nueva(false));
+        p.f += 0.03; p.y += p.v; p.x += Math.sin(p.f) * 0.6;
+        cx.moveTo(p.x + p.r, p.y); cx.arc(p.x, p.y, p.r, 0, 6.28);
+        if (p.y > H2 + 10) Object.assign(p, nueva(false));
       }
+      cx.fill();
     } else if (tipo === 'estrellas') {
       for (const p of items) {
         p.f += p.s;
         cx.fillStyle = `rgba(255,255,255,${0.25 + 0.6 * (0.5 + 0.5 * Math.sin(p.f))})`;
-        cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, 6.28); cx.fill();
+        cx.fillRect(p.x, p.y, p.r * 1.6, p.r * 1.6);
       }
     }
-    if (rayo && Math.random() < 0.0025) {
+  }
+  function cuadro() {
+    const t = performance.now(), dt = Math.min(0.3, (t - (ultimo || t)) / 1000);
+    ultimo = t;
+    dibujar(dt);
+    if (rayo && Math.random() < 0.004) {
       const fl = $('r-rayo'); fl.classList.remove('ver'); void fl.offsetWidth; fl.classList.add('ver');
     }
+    timer = tipo || rayo || nubes.length ? setTimeout(cuadro, periodo) : 0;
   }
   return {
     config,
-    andar() { if (!rafId && cv && (tipo || rayo)) rafId = requestAnimationFrame(cuadro); },
-    parar() { cancelAnimationFrame(rafId); rafId = 0; if (cx) cx.clearRect(0, 0, 960, 540); },
+    andar() { if (!timer && cv && fondo) { ultimo = 0; cuadro(); } },
+    parar() { clearTimeout(timer); timer = 0; },
   };
 })();
 

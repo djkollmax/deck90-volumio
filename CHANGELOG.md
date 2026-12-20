@@ -1,5 +1,13 @@
 # Cambios
 
+## 0.5.1-alpha — 20-dic-2026
+- **Reloj Cielo mucho más liviano**: todo el cielo (fondo, sol/luna, nubes, lluvia, nieve, estrellas) se dibuja en un solo lienzo. Pasa de ~8 a ~45-50 cuadros por segundo y usa casi la mitad de CPU. Los otros estilos también bajaron (sin desenfoques ni sombras por segmento).
+- **Lanzador del reloj**: el desplegable del reloj muestra las 4 miniaturas (Cielo, Flip, Hi-Fi, Simple) y abre directo el elegido; el control remoto arranca en el estilo actual.
+- **Hi-Fi**: íconos del clima teñidos con el color de Deck 90 y fecha corta ("VIE 18 DIC").
+- **Espectro más prolijo**: se completan las bandas muertas de los extremos (según la frecuencia de muestreo) y se corrige el escalón que aparecía cerca de 2 kHz.
+- **Sin el complemento Now Playing**: si está desactivado, el kiosco vuelve a la pantalla normal de Volumio en lugar de quedar en una página que no carga.
+- **Extra: control de la tele por HDMI-CEC** (`extras/control/`): el control remoto de la tele maneja Volumio y Deck 90 (flechas, OK, volver, play, pausa, siguiente, volumen de a 4), botones de colores como accesos (rojo = Deck 90, mantenido 2 s = reloj; amarillo/azul = volumen) y la tele se prende sola al prender la Raspberry (`cec-tele.sh`). Probado con Samsung (Anynet+).
+
 ## 0.5.0-alpha — 19-dic-2026
 - **Reloj con clima nuevo, con 4 estilos** (cuando no suena nada, o a mano):
   - **Cielo**: el cielo de afuera, animado según la hora (amanecer, día, atardecer, noche) y el tiempo real: nubes que pasan, lluvia, estrellas y luna, relámpagos con tormenta. Reloj de trazo fino, temperatura, datos del día y 5 días.

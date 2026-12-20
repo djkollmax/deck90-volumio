@@ -9,6 +9,8 @@ const http = require('http');
 const WebSocket = require('/volumio/node_modules/ws');
 const LIB = 'http://localhost:3000/browse';
 let NP = 'http://localhost:4004/';
+try { const pl = JSON.parse(require('fs').readFileSync('/data/configuration/plugins.json'));
+  if (!(((pl.user_interface || {}).now_playing || {}).enabled || {}).value) NP = 'http://localhost:3000/playback'; } catch (e) {}
 try { if (JSON.parse(require('fs').readFileSync('/data/configuration/user_interface/vu_fl/pantalla.json')).modo === 'nueva')
   NP = 'http://localhost:8766/pantalla/?kiosk=1'; } catch (e) {}
 const esPantalla = u => u.includes(':4004') || u.includes(':8766/pantalla');

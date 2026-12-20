@@ -4,7 +4,7 @@
 Reemplaza la pantalla de Volumio en la tele por una más linda y liviana, con vúmetros y espectro en vivo,
 letra karaoke, clima, calidad real hasta el DAC y un modo "rack" que parece un equipo de música.
 
-> ⚠️ **Versión ALFA (0.5).** Probada solo en el equipo del autor: Raspberry Pi 5 + Volumio 4.264 + tele por HDMI.
+> ⚠️ **Versión ALFA (0.5.1).** Probada solo en el equipo del autor: Raspberry Pi 5 + Volumio 4.264 + tele por HDMI.
 > Puede tener errores. Antes de instalar, hacé un respaldo de tu Volumio.
 
 *English version: [README.en.md](README.en.md)*

@@ -65,6 +65,40 @@ def rellenar(v):
     return v
 
 
+PROM_ESP = {'p': [], 'n': 0, 'k': 0, 'd': 0.0}   # promedio largo por banda y escalon detectado
+
+def corregir(v):
+    """Espectro parejo: sin el escalon de peppyalsa (~2 kHz) y sin las dos bandas muertas de las puntas."""
+    n = len(v)
+    if n > 2:
+        k = next((j for j in range(min(4, n)) if v[j] > 0), None)   # primeras bandas muertas (1 o 2)
+        if k: 
+            for j in range(k - 1, -1, -1): v[j] = max(0, v[j + 1] - 3)
+        if v[-1] == 0 and v[-2] > 0: v[-1] = max(0, v[-2] - 6)
+    if n != 55:
+        return v
+    pe = PROM_ESP
+    if len(pe['p']) != n: pe['p'] = [float(x) for x in v]; pe['n'] = 0
+    if sum(v) > n * 5:                          # solo con musica (no con silencio)
+        p = pe['p']
+        for i in range(n): p[i] += (v[i] - p[i]) * 0.002
+        pe['n'] += 1
+        if pe['n'] % 30 == 0 and pe['n'] > 400:
+            mejor, kk = 0.0, 0
+            for k in range(31, 43):
+                d = (p[k] + p[k + 1] + p[k + 2]) / 3 - (p[k - 3] + p[k - 2] + p[k - 1]) / 3
+                if d > mejor: mejor, kk = d, k
+            if mejor > 6:
+                if kk != pe['k']: pe['k'], pe['d'] = kk, mejor - 2
+                else: pe['d'] += (mejor - 2 - pe['d']) * 0.3
+            else:
+                pe['d'] *= 0.7
+    if pe['k'] and pe['d'] > 1:
+        baja = int(round(pe['d']))
+        for i in range(pe['k'], n): v[i] = max(0, v[i] - baja)
+    return v
+
+
 def leer(fd, ruta):
     try:
         datos = os.read(fd, 65536)
@@ -83,7 +117,7 @@ def leer(fd, ruta):
         tam = nb * 4
         n = len(buf) // tam
         if n:
-            estado['s'] = rellenar(list(struct.unpack_from('<%dI' % nb, buf, (n - 1) * tam)))
+            estado['s'] = corregir(rellenar(list(struct.unpack_from('<%dI' % nb, buf, (n - 1) * tam))))
             estado['t'] = time.monotonic()
         restos[ruta] = buf[n * tam:]
 

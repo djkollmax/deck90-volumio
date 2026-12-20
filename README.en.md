@@ -4,7 +4,7 @@
 It replaces Volumio's TV screen with a lighter, nicer one: live VU meters and spectrum, karaoke lyrics, weather,
 real quality all the way to the DAC, and a "rack" mode that looks like a hi-fi system.
 
-> ⚠️ **ALPHA (0.5).** Only tested on the author's setup: Raspberry Pi 5 + Volumio 4.264 + HDMI TV.
+> ⚠️ **ALPHA (0.5.1).** Only tested on the author's setup: Raspberry Pi 5 + Volumio 4.264 + HDMI TV.
 > Back up your Volumio before installing. The interface is in Spanish for now.
 
 ![Deck 90 rack mode](docs/capturas/deck90-rack.jpg)

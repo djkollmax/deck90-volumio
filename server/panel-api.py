@@ -1157,7 +1157,8 @@ def guardian_airplay():
 
 # --- seguridad ---
 import ipaddress
-CAMBIAN = ('/set', '/dormir', '/fav', '/pantalla-modo', '/registro', '/kiosco', '/spotless', '/spotless-cmd', '/juego', '/spotless-lista')
+CAMBIAN = ('/set', '/dormir', '/fav', '/pantalla-modo', '/registro', '/kiosco', '/spotless', '/spotless-cmd', '/juego', '/spotless-lista',
+           '/tocar', '/tele-cec')
 
 
 def red_local(ip):
@@ -1168,6 +1169,42 @@ def red_local(ip):
         return a.is_loopback or a.is_private or a.is_link_local
     except ValueError:
         return False
+
+
+def tocar_acceso(tipo, i):
+    """Panel de la PC: toca una radio o un favorito de la lista de Accesos (replaceAndPlay de Volumio)."""
+    try:
+        lista = accesos().get('radios' if tipo == 'radio' else 'favoritos', [])
+        it = lista[int(i)]
+    except (ValueError, IndexError, TypeError):
+        return {'ok': False, 'error': 'no existe'}
+    item = {'service': it.get('service') or 'webradio', 'uri': it.get('uri'), 'title': it.get('titulo'),
+            'albumart': it.get('albumart') or it.get('logo') or '', 'type': 'webradio' if tipo == 'radio' else 'song'}
+    try:
+        req = urllib.request.Request('http://127.0.0.1:3000/api/v1/replaceAndPlay', data=json.dumps(item).encode(),
+                                     headers={'Content-Type': 'application/json'})
+        urllib.request.urlopen(req, timeout=10).read()
+        pant_registrar('panel PC: toca %s' % it.get('titulo'))
+        return {'ok': True, 'titulo': it.get('titulo')}
+    except Exception as e:
+        return {'ok': False, 'error': str(e)[:80]}
+
+
+def tele_cec(accion):
+    """La tele por el cable HDMI: estado, prender (y poner la entrada de la Raspberry) o apagar."""
+    sh = '/usr/local/lib/volumio-ctl/cec-tele.sh'
+    if not os.path.exists(sh):
+        return {'ok': False, 'error': 'sin cec'}
+    try:
+        if accion == 'prender':
+            r = subprocess.run([sh, 'prender'], capture_output=True, text=True, timeout=45)
+        elif accion == 'apagar':
+            subprocess.run(['cec-ctl', '-d', '/dev/cec0', '--to', '0', '--standby'], capture_output=True, timeout=10)
+        time.sleep(2 if accion in ('prender', 'apagar') else 0)
+        e = subprocess.run([sh, 'estado'], capture_output=True, text=True, timeout=15).stdout.strip()
+        return {'ok': True, 'estado': e or 'no contesta'}
+    except Exception as ex:
+        return {'ok': False, 'error': str(ex)[:80]}
 
 
 def mismo_sitio(handler):
@@ -1228,6 +1265,9 @@ def spotless(accion):
                                          text=True, timeout=10).stdout.strip() == 'si'
     return {'instalado': instalado, 'abierto': abierto, 'visible': visible}
 
+PANEL_PC = ('/sis', '/calidad', '/accesos', '/tele-cec', '/tocar', '/spotless-lista', '/spotless-cmd', '/clima')
+
+
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
 
@@ -1239,6 +1279,8 @@ class H(BaseHTTPRequestHandler):
             self.send_header('Access-Control-Allow-Origin', self.headers.get('Origin'))
         elif urlparse(self.path).path == '/spotless-ahora':      # solo lectura: tema de Spotless para el Panel de la PC
             self.send_header('Access-Control-Allow-Origin', '*')
+        elif (self.headers.get('Origin') or '') == 'null' and urlparse(self.path).path in PANEL_PC:   # Panel-Volumio.html (archivo en la PC)
+            self.send_header('Access-Control-Allow-Origin', 'null')
         self.send_header('Cache-Control', 'no-store')
         self.send_header('Content-Length', str(len(b)))
         self.end_headers(); self.wfile.write(b)
@@ -1333,6 +1375,10 @@ class H(BaseHTTPRequestHandler):
             return self.responder(r)
         if u.path == '/accesos':
             return self.responder(accesos())
+        if u.path == '/tocar':
+            return self.responder(tocar_acceso(q.get('t', [''])[0], q.get('i', ['-1'])[0]))
+        if u.path == '/tele-cec':
+            return self.responder(tele_cec(q.get('accion', ['estado'])[0]))
         if u.path == '/spotless-lista':
             try: n = max(0, min(60, int(q.get('i', ['0'])[0])))
             except ValueError: n = 0
